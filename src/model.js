@@ -68,7 +68,7 @@ export function makeModel(uniforms){
   const ring=draw(new T.TorusGeometry(R,r,28,192),mat.glass,clearVessel,5);
   ring.rotation.x=Math.PI*.5;ring.position.y=height
  }
- const body=draw(new T.CylinderGeometry(1.42,1.42,1,160,1,true).translate(0,.5,0),mat.body);
+ const body=draw(new T.CylinderGeometry(1.421,1.421,1,184,1,true).translate(0,.5,0),mat.body);
  body.frustumCulled=false;body.name='Base · volume';
  const cap=draw(creamGrid(),mat.top);
  cap.frustumCulled=false;cap.name='Free surface';

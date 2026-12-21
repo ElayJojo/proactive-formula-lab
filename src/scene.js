@@ -5,6 +5,7 @@ import {makeModel} from './model.js';
 import {texture} from './profile.js';
 import labelArtwork from './label.webp';
 import {makeSurface} from './solver.js';
+import {makeCurrent} from './current.mjs';
 import {makeStage} from './stage.js';
 import {makeField,makeEddies} from './field.js';
 
@@ -18,7 +19,7 @@ function composition(format,items){
  return {target:new T.Vector4(t.body,t.cream,t.clarity,t.air),turn:t.turn,
    level:1.291+Math.min(items.length,10)*.008,bubbles:t.air*.63}
 }
-export function attachLab(){
+export function attachLab(onSurface,initialFormat=0){
  const viewport=el('viewport'),canvas=el('world'),pointer=el('pointer'),cue=el('cue');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const options=graphicsOptions(location.search,reduced.matches);
@@ -34,23 +35,26 @@ export function attachLab(){
  let sizing='',activeTier=0;
 
  const at=new T.Vector2(-.2,.109);
- const ripple=makeSurface();
+ const ripple=makeSurface(),current=makeCurrent(compact?88:112);
+ const waveMap=new T.DataTexture(current.bytes,current.n,current.n,T.RGFormat,T.UnsignedByteType);
+ waveMap.minFilter=waveMap.magFilter=T.LinearFilter;
+ waveMap.needsUpdate=true;
  canvas.dataset.solver=ripple.active?'wasm':'shader';
  const artwork=new T.TextureLoader().load(labelArtwork,()=>request(.1));
  artwork.anisotropy=4;
- const uniforms={lab:{value:null},wide:{value:0},mirrorPass:{value:false},pixels:{value:new T.Vector2(1,1)},lens:{value:0},orbit:{value:0},closeView:{value:0},mixing:{value:0},form:{value:0},
-  beforeDose:{value:composition(0,[]).target},signature:{value:0},rayCount:{value:compact?20:28},eddies:{value:eddies},printStrength:{value:1},artwork:{value:artwork},kilogram:{value:true},displacement:{value:ripple.tex},simulated:{value:ripple.active},field:{value:field.value},surface:{value:composition(0,[]).target},pigment:{value:rgb('#dae3ef')},
+ const uniforms={waveMap:{value:waveMap},flow:{value:new T.Vector4()},lab:{value:null},wide:{value:0},mirrorPass:{value:false},pixels:{value:new T.Vector2(1,1)},lens:{value:0},orbit:{value:0},closeView:{value:0},mixing:{value:0},form:{value:0},
+  beforeDose:{value:composition(initialFormat,[]).target},signature:{value:0},rayCount:{value:compact?20:28},eddies:{value:eddies},printStrength:{value:1},artwork:{value:artwork},kilogram:{value:true},displacement:{value:ripple.tex},simulated:{value:ripple.active},field:{value:field.value},surface:{value:composition(initialFormat,[]).target},pigment:{value:rgb('#dae3ef')},
   tracer:{value:rgb('#dae3ef')},time:{value:0},age:{value:10},stroke:{value:-1},fill:{value:.821},impact:{value:at},turn:{value:0}};
  const model=makeModel(uniforms);
 
  const {scene,dispenser,drop,thread,dust}=model;
- let kg=true,initialPitch=.241;
+ let kg=true,initialPitch=.241,inspect=0,lastReading=-1;
  canvas.dataset.jar='1kg';
  let studioLayout=false,usableRatio=1,offsetX=0,offsetY=0,hasSheet=false,freeHeight=1;
  let width=1,height=1,now=0,last=null,raf=0,sceneVisible=true;
- let format=0,items=[],pending=[],shot=null,preview=null,deadline=0,view=0;
+ let format=initialFormat,items=[],pending=[],shot=null,preview=null,deadline=0,view=0;
  let manual=false,zoom=0,zoomGoal=0,drag=null,angle=0,pitch=initialPitch,pitchGoal=initialPitch,angleGoal=0;
- let recipe=composition(0,[]),bubbles=recipe.bubbles,target=recipe;
+ let recipe=composition(initialFormat,[]),bubbles=recipe.bubbles,target=recipe;
  let comparing=false,sampling=-1,mixKind=0,simTime=0,mixAge=12,phase='idle';
  let showPrint=true;
  let surveying=false,wide=0,pan=0,tilt=0,panTo=0,tiltTo=0;
@@ -114,7 +118,7 @@ export function attachLab(){
    }
    liteReason=reason;
    usingLite=!!reason||mode==='lite';
-   if(usingLite&&!software)software=makeLite(viewport,uniforms,model,request);
+   if(usingLite&&!software)software=makeLite(viewport,uniforms,model,request,current);
    field=usingLite?blank:gpuField;
    if(!usingLite){field.clear();viewport.classList.remove('fallback')}
    viewport.classList.toggle('lite',usingLite);
@@ -155,7 +159,7 @@ export function attachLab(){
   sizing='';camera.aspect=width/height;request(.04)
  }
  function begin(x){
-   sampling=-1;shot={x,start:now,struck:false,kind:mode(x),holdView:false};
+   sampling=-1;shot={x,start:now,struck:false,kind:mode(x),holdView:false,fromPose:inspect};
    setPhase('adding','Добавляем · '+x.title);
    caption(x);pigment.copy(rgb(x.tint));request(5.2)
  }
@@ -225,7 +229,8 @@ export function attachLab(){
  function cameraFrame(dt){
    const t=shot?now-shot.start:20;
    const age=now-sampling;
-   const inspect=shot&&!surveying&&kg&&!manual&&!shot.holdView&&view===0?smooth(.19,1.14,t)*(1-smooth(4.24,5.5,t)):0;
+   inspect=shot&&!surveying&&kg&&!manual&&!shot.holdView&&view===0
+     ?(shot.fromPose+(1.-shot.fromPose)*smooth(.08,1.05,t))*(1-smooth(4.12,5.42,t)):0;
    const dive=manual?0:sampling>=0?smooth(0,.71,age)*(1.-smooth(3.84,5.55,age)):kg||!shot||shot.holdView?0:smooth(.43,1.75,t)*(1-smooth(3.42,5.02,t));
    const u=quiet?1:1-Math.exp(-dt*15.1);
    wide+=((surveying?1:0)-wide)*(quiet?1:1-Math.exp(-dt*5.36));
@@ -235,12 +240,12 @@ export function attachLab(){
    const dragEase=quiet?1:1-Math.exp(-dt*5.45);
    pan+=((parallax?panTo:0)-pan)*dragEase;tilt+=((parallax?tiltTo:0)-tilt)*dragEase;
    zoom+=((manual?zoomGoal:Math.max(view*.98,dive*.95))-zoom)*u;
-   pitch+=((manual?pitchGoal:surveying?.247:initialPitch+zoom*(kg?1.153:.749)-inspect*.093)-pitch)*u;
+   pitch+=((manual?pitchGoal:surveying?.247:initialPitch+zoom*(kg?1.153:.749)+inspect*.482)-pitch)*u;
    angle+=(angleGoal-angle)*u;
    // Snap sub-pixel tails to their resting values so static room passes can be reused.
    if(Math.abs(angle-angleGoal)<.000045)angle=angleGoal;
    if(Math.abs(pitch-pitchGoal)<.000046&&manual)pitch=pitchGoal;
-   const restingPitch=surveying?.247:initialPitch+zoom*(kg?1.153:.749)-inspect*.093;
+   const restingPitch=surveying?.247:initialPitch+zoom*(kg?1.153:.749)+inspect*.482;
    if(!manual&&Math.abs(pitch-restingPitch)<.000045)pitch=restingPitch;
    if(Math.abs(zoom)<.00004&&!dive&&zoomGoal===0)zoom=0;
    if(Math.abs(pan-(parallax?panTo:0))<.00006)pan=parallax?panTo:0;
@@ -255,13 +260,13 @@ export function attachLab(){
    const small=phone&&height<600;
    const tall=1-smooth(.33,.698,ratio);
    const macroSpan=Math.max(small?4.16/freeHeight:5.09,(3.66-.18*tall)/usableRatio);
-   const fullSpan=kg?Math.max((small?Math.max(8.28,6.12/freeHeight):8.52)-inspect*(small?.14:.62),3.95/usableRatio):Math.max(small?4.65/freeHeight:5.49,4.27/usableRatio);
+   const fullSpan=kg?Math.max((small?Math.max(8.28,6.12/freeHeight):8.52)-inspect*(small?.52:.79),3.95/usableRatio):Math.max(small?4.65/freeHeight:5.49,4.27/usableRatio);
    const frame=fullSpan+(macroSpan-fullSpan)*zoom;
    const span=frame+(Math.max(small?21.44:24.83,31.76/Math.max(.653,ratio))-frame)*wide;
    const near=(kg?19.96-4.26*zoom:14.75+zoom)+3*tall;
    const dist=near+(29.2+3.3*tall-near)*wide;
-   const a=angle+.112*zoom+.027*inspect+pan*(1.+wide);
-   const base=kg?(small?-1.31-.08*inspect:-1.26-.09*inspect):(small?1.434:1.084);
+   const a=angle+.112*zoom+.046*inspect+pan*(1.+wide);
+   const base=kg?(small?-1.31+.087*inspect:-1.26+.087*inspect):(small?1.434:1.084);
    const targetY=base+((small?1.26:.91)-base)*(1.-(1.-zoom)**(kg?1.54:1))-(kg?.42:0)*zoom;
    focus.set(0,targetY+wide*((kg?-2.8:1.04)-targetY),0);
    camera.position.set(Math.sin(a)*Math.cos(lift)*dist,Math.sin(lift)*dist,Math.cos(a)*Math.cos(lift)*dist).add(focus);
@@ -343,7 +348,7 @@ export function attachLab(){
      graphics('auto','Низкая частота кадров');
    }
    const dt=last===null?1/60:clamp(ms*.001,.001,.112);last=stamp;now+=dt;
-   const u=quiet?1:1-Math.exp(-dt*(shot?1.14:5.6));
+   const u=quiet?1:1-Math.exp(-dt*(shot?1.09:5.6));
    cameraFrame(dt);
    moveDrop(dt);probe(dt);
    uniforms.surface.value.lerp(target.target,u);
@@ -363,10 +368,20 @@ export function attachLab(){
      }
    }
    if(usingLite&&mixAge<4.77)mixAge+=dt;
+   const shape=uniforms.surface.value;
+   if(current.advance(mixAge,shape.x,shape.y,mixKind,uniforms.signature.value)){
+     waveMap.needsUpdate=true;
+     const {spin,lift,fold,energy}=current.state;
+     uniforms.flow.value.set(spin,lift,fold,energy)
+   }
    uniforms.form.value=mixKind;
    uniforms.mixing.value=smooth(.0,.544,mixAge)*(1.-smooth(3.08,4.68,mixAge));
    uniforms.field.value=field.value;uniforms.age.value=mixAge;uniforms.time.value=now;
    const playing=(shot||sampling>=0||now<deadline||drag||Math.abs(angle-angleGoal)>.002||Math.abs(zoom-(manual?zoomGoal:view*.98))>.001)&&!quiet;
+   if(onSurface&&(now-lastReading>.075||!playing)){
+     lastReading=now;
+     onSurface(reading(playing?shape:target.target));
+   }
    if(!usingLite){
      try {
        configureResolution(!playing);
@@ -475,6 +490,9 @@ export function attachLab(){
  };
  el('probe').onclick=testTexture;el('macro').onclick=()=>viewTo(1);el('overview').onclick=()=>viewTo(0,true);el('glassView').onclick=()=>viewTo(0,false);el('replay').onclick=replay;
  document.fonts.ready.then(()=>{model.print();request(.1)});
+ function reading(v=uniforms.surface.value){
+   return {body:v.x,cream:v.y,clarity:v.z,levels:[v.x,v.z,v.y]}
+ }
  graphics();motion();setViewButtons();
- return {change,hover,replay,viewTo,resize,showBase,graphics,settings,setMotion}
+ return {change,hover,replay,viewTo,resize,reading,showBase,graphics,settings,setMotion}
 }

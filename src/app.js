@@ -8,7 +8,10 @@ const all=catalog.items, find=id=>all.find(x=>x.id===id), selected=new Set();
 const format=el('format'),goal=el('goal'),form=el('request'),info=el('explain');
 let expanded=false,active=null,fixed=false,step=1,mail='';
 const fmt=()=>Number(format.value), purpose=()=>Number(goal.value);
-const group=el('group'),query=el('query'),scene=attachLab();
+const params=new URLSearchParams(location.search);
+const example=params.get('example');
+const initialFormat=example==='mix'?(params.get('base')==='serum'?1:params.get('base')==='mask'?2:0):0;
+const group=el('group'),query=el('query'),scene=attachLab(showLevels,initialFormat);
 const addOpt=(ctrl,text,value)=>ctrl.add(new Option(text,String(value)));
 catalog.formats.forEach((s,i)=>addOpt(format,s,i));
 
@@ -36,21 +39,31 @@ function summary(){
  if(selected.size===1)return 'Проверка сочетаний';
  return nameOfTexture(t)
 }
-function updateTexture(){
- const clean=texture(fmt(),[]),current=baseOnly?clean:texture(fmt(),chosen());
+function showLevels(current){
  const root=el('readout');
  if(!root.children.length){
    root.innerHTML=dimensions.map(k=>'<div class="indicator"><span>'+k+'</span><small></small><div class="scale"><i></i><b></b></div></div>').join('');
  }
  Array.from(root.children).forEach((item,i)=>{
-   item.style.setProperty('--value',current.levels[i].toFixed(3));
-   item.style.setProperty('--baseline',(clean.levels[i]*100).toFixed(2)+'%');
+   const level=current.levels[i].toFixed(3);
+   if(item.style.getPropertyValue('--value')===level)return;
+   item.style.setProperty('--value',level);
    const value=current.levels[i]<.33?'низкая':current.levels[i]>.66?'высокая':'средняя';
-   item.querySelector('small').textContent=value;
+   const label=item.querySelector('small');
+   if(label.textContent===value)return;
+   label.textContent=value;
    item.setAttribute('aria-label',dimensions[i]+' — '+value);
    item.title=dimensions[i]+' — '+value+'. Отметка показывает исходную основу. Параметры условны.'
  });
- el('textureName').textContent=nameOfTexture(current);
+ const name=nameOfTexture(current);
+ if(el('textureName').textContent!==name)el('textureName').textContent=name;
+}
+function updateTexture(){
+ const clean=texture(fmt(),[]),root=el('readout');
+ showLevels(scene.reading());
+ Array.from(root.children).forEach((item,i)=>{
+   item.style.setProperty('--baseline',(clean.levels[i]*100).toFixed(2)+'%');
+ });
  root.classList.toggle('changed',!!selected.size&&!baseOnly);
  el('compare').hidden=!selected.size;
  el('compare').setAttribute('aria-pressed',String(baseOnly));
@@ -250,7 +263,7 @@ el('mobileHelp').onclick=el('how').onclick=()=>{
    </div>
    <p class="fineprint">Авто подстраивает детализацию под скорость устройства. В лёгком режиме доступны смешивание, поворот банки и проба текстуры. Обзор комнаты ограничен.</p>
    <button id="viewMix" class="primary">Вернуться к подбору</button>
-   <h3>Как это работает</h3>`+'<p><strong>Выберите основу и компоненты.</strong> Ищите по русскому названию или INCI. Во вкладке «Состав» можно удалить компонент и скопировать список.</p><p><strong>Сравните текстуру.</strong> В режиме «1 кг» видно, как компонент расходится по всему объёму. Кнопка с глазом скрывает печать. Нажмите «Обзор» и потяните за сцену, чтобы оглядеться в лаборатории. Кнопка «К банке» возвращает крупный план. Выберите «Чаша», чтобы увидеть тот же состав в низкой банке. Поверните ёмкость, нажмите «Проба текстуры» и посмотрите, как выравнивается след. Кнопки «До» и «После» показывают основу и смесь. Отметка на каждой шкале соответствует исходной основе.</p><p>Густота, прозрачность, кремовость и вид компонента в сцене условны. Реальные свойства зависят от сырья и технологии.</p><p><strong>Проверьте сочетания.</strong> Замок означает запрет, предупреждение — обязательную консультацию. Отсутствие правила не подтверждает совместимость.</p><p class="fineprint">Это демо. Используйте вымышленные контакты. Письма не отправляются.</p>');
+   <h3>Как это работает</h3>`+'<p><strong>Выберите основу и компоненты.</strong> Ищите по русскому названию или INCI. Во вкладке «Состав» можно удалить компонент и скопировать список.</p><p><strong>Сравните текстуру.</strong> В режиме «1 кг» видно, как компонент расходится по всему объёму. Кнопка с глазом скрывает печать. Нажмите «Обзор» и потяните за сцену, чтобы оглядеться в лаборатории. Кнопка «К банке» возвращает крупный план. Выберите «Чаша», чтобы увидеть тот же состав в низкой банке. Поверните ёмкость, нажмите «Проба текстуры» и посмотрите, как выравнивается след. Кнопки «До» и «После» показывают основу и смесь. Шкалы меняются вместе со смесью. Отметка на каждой шкале соответствует исходной основе.</p><p>Вязкость, прозрачность, кремовость и вид компонента в сцене условны. Реальные свойства зависят от сырья и технологии.</p><p><strong>Проверьте сочетания.</strong> Замок означает запрет, предупреждение — обязательную консультацию. Отсутствие правила не подтверждает совместимость.</p><p class="fineprint">Это демо. Используйте вымышленные контакты. Письма не отправляются.</p>');
  const selector=el('quality'),motion=el('motion');
  selector.value=config.quality;motion.checked=config.motion;
  function status(){el('currentRenderer').textContent=scene.settings().status}
@@ -338,8 +351,8 @@ form.onsubmit=e=>{
 };
 el('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([mail],{type:'message/rfc822'}));a.download='ProActive-demo.eml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)};
 el('restart').onclick=()=>{selected.clear();form.reset();format.value=0;group.value=-1;query.value="";baseOnly=false;scene.change(0,[]);fillGoals();expanded=false;displaySet(false);list();el('searchrow').hidden=true;el('find').setAttribute('aria-expanded','false');el('previous').disabled=false;el('preview').textContent=mail='';openStep(1)};
-fillGoals();scene.change(0,[]);
-const example=new URL(location.href).searchParams.get('example');
+format.value=String(initialFormat);
+fillGoals();scene.change(initialFormat,[]);
 if(example==='copper')group.value='-2';
 list();
 if(example==='copper')flip(find('cu'));

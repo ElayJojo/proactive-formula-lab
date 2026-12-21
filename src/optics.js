@@ -74,6 +74,8 @@ void main(){
  c=mix(c,vec3(.06,.107,.166),seam*1.72);
  alpha+=seam;
  if(!gl_FrontFacing)alpha*=.42;
+ // Keep the fill line readable through the thread during a pour.
+ alpha*=1.-.64*thread*mixing;
  alpha=clamp(alpha,0.,1.);
  vec2 uv=vec2((a+2.74)/3.80,(y+3.705)/4.795);
  vec3 ink=texture2D(artwork,clamp(uv,vec2(.0001),vec2(.9999))).rgb;
@@ -81,7 +83,7 @@ void main(){
  if(gl_FrontFacing&&uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.&&outside>.8&&inkAlpha>.012) {
     vec3 raw=clamp(1.-(1.-ink)/inkAlpha,0.,1.);
     float logo=step(.552,uv.x)*smoothstep(.705,.72,uv.y)*(1.-smoothstep(.802,.826,uv.y));
-    float opacity=printStrength*(1.-mixing*(.972-.21*logo));
+    float opacity=printStrength*(1.-mixing*(.861-.168*logo));
     float cover=opacity*clamp(inkAlpha*1.13,0.,1.);
     raw=raw*vec3(.97,.925,.943)+.039+.046*glint;
     float combined=cover+alpha*(1.-cover);

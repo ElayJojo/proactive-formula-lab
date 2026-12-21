@@ -47,7 +47,22 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }`;
 const atlas=common+sampleField;
-const height=`
+const movement=`
+uniform sampler2D waveMap;
+uniform vec4 flow;
+varying float contactY;
+// Decode the signed free surface. The two bytes interpolate linearly.
+float elevation(vec2 p){
+ if(age>=4.68)return 0.;
+ vec2 size=vec2(textureSize(waveMap,0));
+ vec2 tap=texture2D(waveMap,.5+(.5*p/1.42)*(1.-1./size)).rg;
+ return (dot(tap,vec2(65280.,255.))-32768.)/49152.;
+}
+float meniscus(float r){
+ return (.014+.035*surface.z)*exp(-max(0.,1.421-r)*28.);
+}
+`;
+const height=movement+`
 uniform sampler2D displacement;
 uniform bool simulated;
 uniform float mixing,closeView;
@@ -56,7 +71,9 @@ float shape(vec2 p){
  float r=length(p),u=surface.x,m=surface.y,clear=surface.z;
  float edge=1.-smoothstep(1.13,1.42,r);
  float fade=1.-smoothstep(.73,1.47,r);
- vec2 q=spin(.4*turn-.58)*p;
+ float twist=clamp(flow.x,-1.7,1.7)*(.68-.33*smoothstep(.22,1.41,r));
+ float drive=smoothstep(.01,.47,age)*(1.-smoothstep(2.3,4.62,age));
+ vec2 q=spin(.4*turn-.58-twist*drive)*p;
  q+=vec2(.13,-.08);
  float t=length(q);
  float a=atan(q.y,q.x+.0001);
@@ -72,8 +89,8 @@ float shape(vec2 p){
  float curl=.286*g(length(q*vec2(1.02,.86))/.339)+.068*g(t/.74)-.117*g(length(q-vec2(.38,.08))/.23);
  float drape=(ridge+curl)*fade+.035*(1.-r*.69);
  float stiffness=pow(u,1.21)*(.72+.92*m);
- if(kilogram)stiffness*=1.-.45*mixing*(1.-closeView);
- float h=fill+(.014+.035*clear)*exp(-max(0.,1.424-r)*28.)+drape*stiffness;
+ stiffness*=1.-.81*drive;
+ float h=fill+meniscus(r)+drape*stiffness+elevation(p);
  h+=.0045*u*fade*(sin(7.*p.x+sin(7.*p.y))+sin(5.*p.y+cos(6.*p.x)));
  if(age>=0.&&age<4.2){
     float d=distance(impact,p);
@@ -81,14 +98,11 @@ float shape(vec2 p){
     float wave=.088*(1.-u*.79)*sin((d-age*v)*18.5)*exp(-age*(1.15+u*.36))*g((d-age*v*.78)/.54);
     float crater=-.188*g(d/.188)*g((age-.11)/.122)+.102*g((d-.18)/.11)*g((age-.143)/.166);
     float lift=(.083+.093*u)*g(d/.156)*g((age-.364)/(.13+.22*u));
-    float sweep=atan(p.y,p.x+.00001)+r*5.7-age*(3.25-1.6*u);
-    float wind=(.017+.059*u)*(sin(sweep*2.+.31*sin(sweep*3.))+.38*sin(3.*sweep))*sin(min(1.,r*.71)*3.14159);
-    float relax=1.-smoothstep(.24+u*.82,1.28+u*2.85,age);
     if(simulated){
       wave=(texture2D(displacement,.5+p/2.84).r*255.-128.)/768.;
-      crater*=.21;lift*=.49;
+      crater*=.19;lift*=.49;
     }
-    h+=(wave+crater+lift+wind*smoothstep(.05,.46,age)*relax)*edge*smoothstep(0.,.04,age);
+    h+=(wave*.76+crater+lift)*edge*smoothstep(0.,.04,age);
  }
  if(stroke>=0.&&stroke<6.){
    float qx=clamp(p.x,-.91,.86);
@@ -115,21 +129,22 @@ const topVertex=atlas+height+`
 void main(){
  tex=uv;
  vec2 p=position.xz;float eps=.009;
- wp=vec3(p.x,shape(p),p.y);
+ wp=vec3(p.x,shape(p),p.y);contactY=wp.y;
  if(kilogram) wp.xz*=1.087;
  wn=normalize(vec3(shape(p-vec2(eps,0))-shape(p+vec2(eps,0)),2.*eps,shape(p-vec2(0,eps))-shape(p+vec2(0,eps))));
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }`;
-const sideVertex=common+`
+const sideVertex=common+movement+`
 uniform bool kilogram;
 void main(){
  float floorY=kilogram?-3.793:.245;
- wp=vec3(position.x,position.y*(fill+(kilogram?.014:.038)-floorY)+floorY,position.z);
+ contactY=fill+meniscus(1.421)+elevation(position.xz);
+ wp=vec3(position.x,mix(floorY,contactY,position.y),position.z);
  if(kilogram) wp.xz*=1.087;
  wn=normal;tex=uv;
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }`;
-const liquid=atlas+backdrop+volume+`
+const liquid=atlas+backdrop+movement+volume+`
 uniform float crown;
 float waterMark(vec3 p){
  float bottom=kilogram?-3.793:.245;
@@ -211,7 +226,7 @@ void main(){
    color=warm*ambient;
    color+=vec3(.045,.043,.039)*smoothstep(.0,.11,wp.y-fill);
    float transparency=smoothstep(.08,.98,clear)*(.95-.3*milk);
-   float swirl=tracer*(.58-.18*strength);
+   float swirl=tracer*(.33-.13*strength);
    vec3 revealed=throughGel(wp,V,N,clear);
    revealed+=microAir(wp,V,surface.w);
    float optical=clamp(transparency+swirl*(.41-transparency),0.,1.);
@@ -239,13 +254,12 @@ void main(){
    }
    color=mix(color,reflection*.68+.27,fres*(.22+.55*clear));
    color+=vec3(.95,.969,1.)*.08*g((r-1.277)/.078)*clear;
-   if(kilogram){
-     // The cutaway reaches the free surface as the droplet enters.
-     float xray=mixing*(1.-closeView);
-     vec3 sheet=vec3(.385,.538,.702)+.203*reflection+.16*tracer;
-     sheet+=.22*g((r-1.383)/.043);
-     color=mix(color,sheet,(.17+.24*clear)*xray);
-   }
+   // Grazing light over the folds makes the yield of the emulsion visible.
+   float slope=1.-sat(N.y);
+   float valley=(1.-smoothstep(-.13,.14,wp.y-fill))*(.36+.64*milk);
+   color-=mixing*valley*vec3(.118,.107,.086);
+   color+=mixing*(.048*pow(sat(dot(N,normalize(vec3(-.34,.83,.47)))),21.)-.062*slope);
+   color+=.09*mixing*g((R.z+.62)/.13)*g((R.x-.19)/.46);
    color-=.115*g(length(wp.xz-vec2(-.18,.08))/.092)*g((age-.05)/.145);
  }else{
    color=solution(wp,N,V,milk,clear);

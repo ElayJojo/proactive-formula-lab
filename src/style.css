@@ -158,9 +158,8 @@ input,textarea{caret-color:var(--accent)}
 #readout{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(clamp(18px,3.8cqh,48px) + 70px);display:flex;gap:clamp(15px,4cqw,42px);width:min(80%,520px);justify-content:space-between;font-size:16px;font-weight:700;color:#172442;line-height:1.05;pointer-events:none}
 .indicator{flex:1}
 .scale{height:4px;position:relative;background:#b9c3d6aa;border-radius:2px;margin-top:10px}
-.scale i{height:100%;display:block;border-radius:2px;background:#293f65;transform-origin:left;transform:scaleX(var(--value));transition:transform 1.14s cubic-bezier(.15,.55,.18,.99)}
+.scale i{height:100%;display:block;border-radius:2px;background:#293f65;transform-origin:left;transform:scaleX(var(--value));transition:transform .09s linear}
 .changed .scale b{position:absolute;left:var(--baseline);top:-3px;height:10px;border-inline:1px solid #fff;width:4px;background:#273a59}
-.stage:has(#world[data-phase="adding"]) .scale i{transition-delay:.55s}
 #world{touch-action:pan-y pinch-zoom}
 .expanded #world{touch-action:none}
 #pointer{font-size:clamp(14px,1.12vw,18px)}

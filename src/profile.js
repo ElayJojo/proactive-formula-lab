@@ -2,7 +2,7 @@
 const presets=[[.45,.57,.34],[.13,.15,.86],[.8,.85,.07],[.61,.14,.82]];
 function logOdds(p){return Math.log(p/(1-p))}
 const sigmoid=v=>1/(1+Math.exp(-v));
-export const dimensions=['Густота','Прозрачность','Кремовость'];
+export const dimensions=['Вязкость','Прозрачность','Кремовость'];
 export function texture(format,items){
  const base=presets[format];
  const weight=1/Math.sqrt(Math.max(1,items.length*.34));

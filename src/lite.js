@@ -36,7 +36,7 @@ function pigmentMap(image){
  g.putImageData(data,0,0);return cv
 }
 
-export function makeLite(viewport,u,model,request){
+export function makeLite(viewport,u,model,request,current){
  const cv=document.createElement('canvas');cv.id='liteWorld';cv.setAttribute('aria-hidden','true');
  viewport.prepend(cv);
  const c=cv.getContext('2d',{alpha:false});
@@ -46,7 +46,7 @@ export function makeLite(viewport,u,model,request){
  }
  const load=url=>{const img=new Image();img.onload=()=>request();img.src=url;return img};
  const room=load(plate),wideRoom=load(overview);
- const liquid=softwareLiquid(),pos=new T.Vector3(),pt=new T.Vector3(),grain=new T.Matrix4();
+ const liquid=softwareLiquid(current),pos=new T.Vector3(),pt=new T.Vector3(),grain=new T.Matrix4();
  let width,height,ratio,ink,prior='',cache=document.createElement('canvas'),cachedLabel='';
  function resize(w,h){
    if(w===width&&h===height)return;
@@ -106,22 +106,16 @@ export function makeLite(viewport,u,model,request){
    cylinder(c,r,shoulder,cy,r*ratioAt(kg?1.17:1.3),b);
    c.fillStyle='#afc4db21';c.fill();c.strokeStyle='#e2f5ffb3';c.lineWidth=edge;c.stroke();
    const R=kg?r*.991:r*.874,B=p(kg?-3.793:.245),fluidA=a*R/r;
-   const darkness=.68*clear*(1-.18*cream)+mix*(.39-.22*clear);
+   const darkness=.68*clear*(1-.18*cream)+mix*(.097-.055*clear);
    const dye=(gain,warm=0)=>rgb(247*gain-143*darkness+warm,249*gain-119*darkness,251*gain-98*darkness-6*cream-warm);
-   cylinder(c,R,Y,B,fluidA,b*R/r);
+   const scale=px*Math.cos(ang);
+   c.beginPath();liquid.rim(c,Y,R,fluidA,scale,roll,true);
+   c.ellipse(0,B,R,b*R/r,0,0,Math.PI);c.closePath();
    c.save();c.clip();
    c.fillStyle=band(c,-R,0,R,0,[[0,dye(.74)],[.044,dye(.88)],[.155,dye(.85,3)],[.287,dye(.974)],[.38,dye(.998)],[.62,dye(.952)],[.84,dye(.868,2)],[.94,dye(.91)],[1,dye(.72)]]);
-   c.fillRect(-r,Y-a,2*r,Math.max(1,B+b-Y+a));
+   c.fillRect(-r,Y-a-.6*px,2*r,Math.max(1,B+b-Y+a+.6*px));
    c.fillStyle=band(c,0,Y-fluidA,0,B+b,[[0,'#122c4655'],[.14,'#5d7d9300'],[.8,'#8194b100'],[.965,'#f8fbff27'],[1,'#2b476244']]);c.fillRect(-r,Y-a,2*r,B+b-Y+a);
-   if(full<.89){
-     if(mix>.02){
-       const age=u.age.value;
-       const k=clamp(.06+(age-.24)*.51);
-       const wake=band(c,0,Y,0,B,[[0,'#506a8700'],[k*.87,'#506a8700'],[Math.min(.99,k+.13),rgb(243,245,248,clamp((1-u.beforeDose.value.z)*.59*mix*(1-k)))]]);
-       c.fillStyle=wake;c.fillRect(-R,Y,2*R,B-Y+b);
-     }
-     liquid.bulk(c,Y,B+.42*b,R,roll,ang,u)
-   }
+   if(full<.89)liquid.bulk(c,Y,B+.42*b,R,roll,ang,u);
    for(let i=1;i<13+80*clear;i++){
       const seed=i*17.148;
       const x=Math.sin(seed+roll)*R*.89;
@@ -131,16 +125,7 @@ export function makeLite(viewport,u,model,request){
       ellipse(c,x-size*.3,y-size*.34,.38*size,.38*size,'#ffffffc0')
    }
    c.restore();
-   const surface=liquid.top(u,roll);
-   const relief=r*.115*body*cream*(1-full);
-   const ry=fluidA+relief;
-   ellipse(c,0,Y-relief,R,ry,dye(.955));
-   c.save();c.clip();
-   c.drawImage(surface,-R,Y-relief-ry,R*2,ry*2);
-   const shadow=band(c,0,Y-ry-relief,0,Y+ry-relief,[[0,'#1b385733'],[.49,'#b9d1e700'],[.91,'#eefaff24'],[1,'#3b57783e']]);
-   c.fillStyle=shadow;c.fillRect(-R,Y-ry-relief,2*R,2*ry);
-   c.restore();
-   ellipse(c,0,Y-relief,R,ry,null,'#ffffffa1',edge*1.14);
+   liquid.top(c,Y,R,fluidA,scale,roll,u);
    cylinder(c,r,shoulder,cy,r*ratioAt(kg?1.17:1.3),b);c.fillStyle=glass;c.fill();
    c.beginPath();c.ellipse(0,cy,r,b,0,0,Math.PI);
    c.strokeStyle=metal;c.lineWidth=edge*2;c.stroke();
@@ -165,7 +150,7 @@ export function makeLite(viewport,u,model,request){
         }
         cachedLabel=key
       }
-      c.globalAlpha=(1-.934*mix)*u.printStrength.value*(1-.93*full);c.drawImage(cache,-r,top,2*r,base-top+baseA)
+      c.globalAlpha=(1-.83*mix)*u.printStrength.value*(1-.93*full);c.drawImage(cache,-r,top,2*r,base-top+baseA)
    }else if(!kg){
       c.globalAlpha=(1-mix)*.87*(1-full);c.font='bold '+r*.26+'px Noah,Arial';c.fillStyle='#192847';c.textAlign='center';c.fillText('ProActive',0,p(.772)+.74*a)
    }
@@ -174,11 +159,13 @@ export function makeLite(viewport,u,model,request){
    c.save();c.globalAlpha=.52*(1-full);
    cylinder(c,rim,lip,shoulder,rimA,ratioAt(kg?1.17:1.3)*rim);
    c.fillStyle=glass;c.fill();c.strokeStyle='#f0f7ff8f';c.lineWidth=edge;c.stroke();c.restore();
+   c.save();c.globalAlpha=1-.66*mix;
    for(let j=kg?3:1;j>=0;j--){
      const y=p(capY-j*(kg?.132:.056));
      ellipse(c,0,y,rim,rimA,null,metal,edge*1.55);
      ellipse(c,0,y-edge*.6,rim,rimA,null,'#f2faff95',edge*.62)
    }
+   c.restore();
    const pip=model.dispenser;
    if(pip.visible){
      const [x,y]=project(...pip.position.toArray());
