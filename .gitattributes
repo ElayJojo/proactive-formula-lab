@@ -3,3 +3,4 @@
 *.webp binary
 *.woff2 binary
 docs/index.html linguist-generated=true
+docs/stats/index.html linguist-generated=true

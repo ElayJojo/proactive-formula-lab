@@ -1,0 +1,128 @@
+@font-face {
+  font-family:Noah; font-weight:400; font-display:swap;
+  unicode-range:U+0020,U+002C-002E,U+0030-0039,U+003A,U+0041-005A,U+0061-007A,U+0401,U+0410-044F,U+0451;
+  src:url(data:font/woff2;base64,__REGULAR__) format("woff2");
+}
+@font-face {
+  font-family:Noah; font-weight:700; font-display:swap;
+  unicode-range:U+0020,U+002C-002E,U+0030-0039,U+003A,U+0041-005A,U+0061-007A,U+0401,U+0410-044F,U+0451;
+  src:url(data:font/woff2;base64,__BOLD__) format("woff2");
+}
+:root {
+  font: 16px/1.35 Noah, Arial, sans-serif;
+  --ink:#11233e;
+  --text:#394d68;
+  --muted:#52647c;
+  --line:#dae3ee;
+  --mist:#eff4fa;
+  --blue:#174ed6;
+  --focus:#3a73ef;
+  --sky:#88c6ff;
+  --panel:#fbfcff;
+  --navy:#10233b;
+  --warning:#824907;
+  --conflict:#a12c3c;
+  --panel-r:16px;
+  --control-r:10px;
+  --ease:cubic-bezier(.2,.8,.24,1);
+  --ease-out:cubic-bezier(.18,1,.32,1);
+  --soft-shadow:0 12px 44px #081c3636,0 3px 8px #081c360d;
+  /* The supplied Noah files have proportional figures only. */
+  --figures:"Segoe UI",system-ui,sans-serif;
+  color:var(--ink);
+  text-size-adjust:100%;
+  -webkit-text-size-adjust:100%;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p,pre,figure,ul,ol,dl,dd {margin:0}
+[hidden] {display:none!important}
+:focus-visible {outline:3px solid var(--focus);outline-offset:3px}
+::selection {background:#bad5ff;color:#081d41}
+button,a,input,select,textarea,summary {font:inherit;color:inherit;touch-action:manipulation}
+button,a,summary,select {cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,a {
+  background:none;border:0;text-decoration:none;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:background-color .15s ease,color .15s ease,border-color .15s ease,transform .15s var(--ease);
+}
+button:disabled {opacity:.55;cursor:default}
+button:not(:disabled):active,a:active {transform:scale(.975)}
+input,textarea,select {
+  color:var(--ink);background:white;
+  font-size:1rem;min-width:0;width:100%;margin:0;
+  border:1px solid #c9d5e4;border-radius:var(--control-r);padding:10px 12px;
+  caret-color:var(--blue);
+  transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+:is(input,textarea,select):focus-visible {
+  outline:2px solid var(--focus);outline-offset:1px;border-color:transparent;
+}
+input::placeholder,textarea::placeholder {color:#5c6e86;opacity:1}
+select {text-overflow:ellipsis}
+input[type=checkbox] {width:20px;height:20px;flex:none;accent-color:var(--blue)}
+select option {color:var(--ink);background:white}
+svg {
+  width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;
+  stroke-linecap:round;stroke-linejoin:round;flex:none;display:block;
+}
+h1,h2,h3 {line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+h1 {font-size:2rem}
+h1[tabindex="-1"]:focus {outline:0}
+h2 {font-size:1.375rem}
+h3 {font-size:1.125rem}
+p {color:var(--text);text-wrap:pretty;line-height:1.4}
+.sr {position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(100%);white-space:nowrap}
+.identity {display:block;width:220px}
+.text-btn {font-weight:700;font-size:.96rem;min-height:40px;color:var(--blue);gap:6px}
+.text-btn svg {width:18px;height:18px}
+.primary {
+  min-height:50px;width:100%;padding:10px 18px;font-size:1.125rem;line-height:1.18;
+  font-weight:700;border-radius:12px;color:white;background:var(--blue);
+  justify-content:space-between;text-align:left;
+}
+.primary svg {width:22px;height:22px;transition:transform .19s var(--ease)}
+dialog {
+  border:0;border-radius:var(--panel-r);background:var(--panel);color:var(--ink);
+  box-shadow:0 18px 68px #0515303d;
+  width:min(490px,calc(100% - 28px));max-width:none;max-height:88dvh;
+  padding:28px 30px 30px;overscroll-behavior:contain;
+}
+dialog::backdrop {background:#06122585}
+.dismiss {
+  position:sticky;top:0;float:right;z-index:1;
+  background:var(--mist);color:var(--ink);width:40px;height:40px;
+  border-radius:50%;margin:-10px -12px 0 8px;
+}
+dialog h2 {font-size:1.75rem;overflow-wrap:anywhere}
+dialog h3 {margin:20px 0 0}
+dialog p {margin-top:9px}
+dialog .primary {margin-top:22px}
+@media (hover:hover) and (pointer:fine) {
+  .primary:hover:not(:disabled) {background:#103db3}
+  .primary:hover svg:has(use[href="#arrow"]) {transform:translateX(3px)}
+  .dismiss:hover {background:#dae6f5}
+  .text-btn:hover,.source:hover {color:#0f3db8;text-decoration:underline;text-underline-offset:3px}
+  :is(input,textarea,select):hover:not(:disabled) {border-color:#8194b2}
+}
+@media (max-width:560px) {
+  dialog {padding:24px 20px;max-height:calc(100dvh - 28px)}
+  .dismiss {margin:-9px -5px 0 6px}
+  dialog h2 {font-size:1.5rem}
+}
+@media (prefers-reduced-motion:no-preference) {
+  dialog[open] {transition:opacity .16s ease,transform .22s var(--ease-out)}
+  dialog[open]::backdrop {transition:background-color .16s ease}
+  @starting-style {
+    dialog[open] {opacity:0;transform:translateY(8px) scale(.98)}
+    dialog[open]::backdrop {background-color:transparent}
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::after,*::before {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+  button:active:not(:disabled),a:active {transform:none}
+}
+html.keys *,html.keys *::after,html.keys *::before {transition:none!important;animation:none!important}
+@media (forced-colors:active) {
+  button,a,.primary,input,select {border:1px solid ButtonText}
+  button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
+}

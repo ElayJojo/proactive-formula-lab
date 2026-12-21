@@ -51,6 +51,7 @@ export function attachLab(onSurface,initialFormat=0){
  let kg=true,initialPitch=.241,inspect=0,lastReading=-1;
  canvas.dataset.jar='1kg';
  let studioLayout=false,usableRatio=1,offsetX=0,offsetY=0,hasSheet=false,freeHeight=1;
+ let cameraX=0,reframeUntil=0;
  let width=1,height=1,now=0,last=null,raf=0,sceneVisible=true;
  let format=initialFormat,items=[],pending=[],shot=null,preview=null,deadline=0,view=0;
  let manual=false,zoom=0,zoomGoal=0,drag=null,angle=0,pitch=initialPitch,pitchGoal=initialPitch,angleGoal=0;
@@ -139,7 +140,7 @@ export function attachLab(onSurface,initialFormat=0){
    renderer.getDrawingBufferSize(uniforms.pixels.value);room.resize(activeTier);
    canvas.dataset.tier=String(activeTier)
  }
- function resize(){
+ function resize(animate=false){
   width=viewport.clientWidth;height=viewport.clientHeight;
   if(width<2||height<2)return;
   // Keep the vessel inside the open area between the floating controls.
@@ -156,7 +157,11 @@ export function attachLab(onSurface,initialFormat=0){
   }
   offsetX=(right-left)*.5;
   usableRatio=Math.max(.31,(width-left-right)/height);
-  sizing='';camera.aspect=width/height;request(.04)
+  // Only pan across the bench on an explicit view change. Browser resizes
+  // still snap to their new geometry so adjacent panels cannot cover the jar.
+  if(animate===true&&!quiet&&Math.abs(cameraX-offsetX)>1)reframeUntil=now+.34;
+  else if(now>=reframeUntil)cameraX=offsetX;
+  sizing='';camera.aspect=width/height;request(Math.max(.04,reframeUntil-now))
  }
  function begin(x){
    sampling=-1;shot={x,start:now,struck:false,kind:mode(x),holdView:false,fromPose:inspect};
@@ -271,7 +276,9 @@ export function attachLab(onSurface,initialFormat=0){
    focus.set(0,targetY+wide*((kg?-2.8:1.04)-targetY),0);
    camera.position.set(Math.sin(a)*Math.cos(lift)*dist,Math.sin(lift)*dist,Math.cos(a)*Math.cos(lift)*dist).add(focus);
    camera.fov=Math.atan(span/(2*dist))*360/Math.PI;
-   camera.setViewOffset(width,height,offsetX,offsetY,width,height);
+   if(now>=reframeUntil||quiet)cameraX=offsetX;
+   else cameraX+=(offsetX-cameraX)*(1-Math.exp(-dt*17));
+   camera.setViewOffset(width,height,cameraX,offsetY,width,height);
    camera.lookAt(focus);camera.updateProjectionMatrix();camera.updateMatrixWorld();
  }
  function moveDrop(dt){
@@ -351,6 +358,12 @@ export function attachLab(onSurface,initialFormat=0){
    const u=quiet?1:1-Math.exp(-dt*(shot?1.09:5.6));
    cameraFrame(dt);
    moveDrop(dt);probe(dt);
+   const skip=el('finishMix');
+   if(skip.hidden===Boolean(pending.length))skip.hidden=!pending.length;
+   if(shot||sampling>=0){
+     const progress=shot?(now-shot.start)/(pending.length?3.12:kg?5.59:5.14):(now-sampling)/5.74;
+     cue.style.setProperty('--progress',clamp(progress).toFixed(3));
+   }
    uniforms.surface.value.lerp(target.target,u);
    uniforms.fill.value+=(target.level-(kg?.47:0)-uniforms.fill.value)*u;
    uniforms.turn.value+=(target.turn-uniforms.turn.value)*u;
@@ -419,7 +432,7 @@ export function attachLab(onSurface,initialFormat=0){
    if(!manual){zoomGoal=zoom;pitchGoal=pitch;manual=true;angleGoal=angle;setViewButtons()}
  }
  canvas.addEventListener('pointerdown',e=>{
-   if(e.button!==0)return;
+   if(e.button!==0||drag||!e.isPrimary)return;
    canvas.setPointerCapture(e.pointerId);
    drag={x:e.clientX,y:e.clientY,a:angle,b:pitch,id:e.pointerId};
    canvas.classList.add('dragging')
@@ -441,7 +454,7 @@ export function attachLab(onSurface,initialFormat=0){
  function endDrag(){drag=null;canvas.classList.remove('dragging');request(.6)}
  canvas.addEventListener('lostpointercapture',endDrag);
  viewport.addEventListener('keydown',e=>{
-   if(e.key==='Home')viewTo(0);
+   if(e.key==='Home'){e.preventDefault();viewTo(0)}
    if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
    e.preventDefault();startManual();angleGoal+=e.key==='ArrowRight'?.2:e.key==='ArrowLeft'?-.2:0;
    pitchGoal=clamp(pitchGoal+(e.key==='ArrowUp'?.15:e.key==='ArrowDown'?-.15:0),surveying?-.012:.1,1.43);request(.58)
@@ -475,6 +488,12 @@ export function attachLab(onSurface,initialFormat=0){
    if(on&&items.length&&!comparing)replay()
  }
  el('resume').onclick=()=>setMotion(true);
+ el('finishMix').onclick=()=>{
+   if(!shot)return;
+   showBase(false);
+   el('finishMix').hidden=true;
+   if(document.documentElement.classList.contains('keys'))el('replay').focus({preventScroll:true});
+ };
  function settings(){
    const status=usingLite?(liteReason?liteReason+' · ':'')+'Лёгкий режим, Canvas 2D':
       '3D · WebGL 2 · '+(canvas.dataset.smoothing==='fxaa'?'FXAA':'MSAA');
