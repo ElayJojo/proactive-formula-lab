@@ -1,0 +1,14 @@
+{
+  "name": "proactive-formula-lab",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node src/pack.mjs && node src/integrate.mjs",
+    "wasm": "node src/wasm.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.187.0"
+  }
+}

@@ -1,0 +1,316 @@
+import {check,concerns,rules,sources,validateSelection} from './rules.mjs';
+import {texture,nameOfTexture,dimensions} from './profile.js';
+import catalog from './catalog.json';
+import {attachLab} from './scene.js';
+const $=s=>document.querySelector(s), el=id=>document.getElementById(id);
+const svg=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
+const all=catalog.items, find=id=>all.find(x=>x.id===id), selected=new Set();
+const format=el('format'),goal=el('goal'),form=el('request'),info=el('explain');
+let expanded=false,active=null,fixed=false,step=1,mail='';
+const fmt=()=>Number(format.value), purpose=()=>Number(goal.value);
+const group=el('group'),query=el('query'),scene=attachLab();
+const addOpt=(ctrl,text,value)=>ctrl.add(new Option(text,String(value)));
+catalog.formats.forEach((s,i)=>addOpt(format,s,i));
+
+let basket=false,baseOnly=false;
+const ids=()=>Array.from(selected),chosen=()=>ids().map(find);
+const label=x=>x.kind==='dust'?'Порошок':x.kind==='flow'?'Струя':'Капля';
+const bead=x=>'<span aria-hidden="true" class="bead '+x.kind+'">'+svg('liquid-'+x.kind)+'</span>';
+const plural=(n,one,two,many)=>n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?two:many;
+function tell(s){el('live').textContent=s}
+function actionName(x){return (selected.has(x.id)?'Убрать ':'Добавить ')+x.title}
+function showPointer(x){if(x){active=x;scene.hover(x)}}
+const pairName=r=>r.pair.map(id=>find(id).title).join(' + ');
+const peer=(r,id)=>find(r.pair.find(v=>v!==id));
+function sourceLink(r){
+ const s=sources[r.source];return '<a class="source" target="_blank" rel="noopener noreferrer" href="'+s.url+'">'+s.title+svg('corner')+'</a>'
+}
+function describeRule(r){
+ const error=r.severity==='block';
+ return '<article class="note '+r.severity+'"><strong>'+svg(error?'lock':'warn')+r.title+'</strong><h3>'+pairName(r)+'</h3><p>'+r.reason+'</p>'+sourceLink(r)+'</article>'
+}
+function summary(){
+ const report=check(selected),t=texture(fmt(),chosen());
+ if(report.review.length)return 'Требуется проверка технолога';
+ if(report.unknown)return 'Нет данных о совместимости · '+report.unknown+' '+plural(report.unknown,'пара','пары','пар');
+ if(selected.size===1)return 'Проверка сочетаний';
+ return nameOfTexture(t)
+}
+function updateTexture(){
+ const clean=texture(fmt(),[]),current=baseOnly?clean:texture(fmt(),chosen());
+ const root=el('readout');
+ if(!root.children.length){
+   root.innerHTML=dimensions.map(k=>'<div class="indicator"><span>'+k+'</span><div class="scale"><i></i><b></b></div></div>').join('');
+ }
+ Array.from(root.children).forEach((item,i)=>{
+   item.style.setProperty('--value',current.levels[i].toFixed(3));
+   item.style.setProperty('--baseline',(clean.levels[i]*100).toFixed(2)+'%');
+   const value=current.levels[i]<.33?'низкая':current.levels[i]>.66?'высокая':'средняя';
+   item.setAttribute('aria-label',dimensions[i]+' — '+value);
+   item.title=dimensions[i]+' — '+value+'. Отметка показывает исходную основу. Параметры условны.'
+ });
+ root.classList.toggle('changed',!!selected.size&&!baseOnly);
+ el('compare').hidden=!selected.size;
+ el('compare').setAttribute('aria-pressed',String(baseOnly));
+ el('compare').title=baseOnly?'Вернуться к собранной смеси':'Посмотреть основу без добавок';
+ el('compare').setAttribute('aria-label',el('compare').title);
+ el('compare').querySelector('span').textContent=baseOnly?'После':'До';
+ el('compareFlag').hidden=!baseOnly;
+ el('effectSummary').textContent='Визуальная модель · '+nameOfTexture(texture(fmt(),chosen())).toLowerCase();
+}
+function compare(flag){
+ baseOnly=flag&&selected.size>0;
+ scene.showBase(baseOnly);updateTexture();
+ tell(baseOnly?'Исходная основа':'Состав с добавками')
+}
+el('compare').onclick=()=>compare(!baseOnly);
+el('replay').addEventListener('click',()=>{if(baseOnly)compare(false)},true);
+function updateButtons(){
+  for(const btn of document.querySelectorAll('.pick')){
+    const x=find(btn.dataset.id),included=selected.has(x.id);
+    const issues=concerns(selected,x.id);
+    const block=issues.find(r=>r.severity==='block');
+    const risk=block||issues[0];
+    const why=risk?(block?'Нельзя вместе · ':'Нужна проверка · ')+peer(risk,x.id).title:'';
+    btn.dataset.state=block?'blocked':risk?'review':'open';
+    btn.setAttribute('aria-pressed',String(included));
+    btn.setAttribute('aria-label',(block?'Почему недоступно · '+x.title:actionName(x))+'. '+x.inci+'. '+why);
+    btn.querySelector('.toggle').innerHTML=svg(block?'lock':included?'check':'plus');
+    btn.querySelector('.notice').textContent=why;
+    btn.querySelector('.notice').hidden=!why;
+    btn.querySelector('.effect').textContent=label(x);
+    btn.querySelector('.effect').hidden=!!why;
+  }
+  el('selected').innerHTML=chosen().map(x=>{
+    const checked=concerns(selected,x.id).length>0;
+    return '<div class="component">'+bead(x)+'<button class="part" data-about="'+x.id+'"><strong>'+x.title+'</strong><small>'+x.inci+' · '+catalog.groups[x.group]+(x.demo?' · пример':'')+'</small>'+(checked?'<em>Проверит технолог</em>':'')+'</button><button type="button" class="token" data-id="'+x.id+'" aria-label="Убрать '+x.title+'">'+svg('close')+'</button></div>'
+  }).join('');
+  el('count').textContent=selected.size;
+  el('showSet').setAttribute('aria-label','Состав · '+selected.size+(check(selected).review.length?' · требуется проверка':''));
+  el('find').setAttribute('aria-label','Найти по названию или INCI');
+  el('summary-actions').hidden=el('effectSummary').hidden=!selected.size;
+  el('basketEmpty').hidden=!!selected.size;
+  el('replay').hidden=!selected.size;
+  const report=check(selected);
+  const state=el('ruleStatus');
+  el('showSet').dataset.warning=String(!!report.review.length);
+  el('warningSignal').toggleAttribute('hidden',!report.review.length);
+  state.hidden=selected.size<2&&!basket||!selected.size;
+  state.dataset.level=report.review.length?'review':'unknown';
+  state.innerHTML=svg(report.review.length?'warn':'info')+'<span>'+summary()+'</span>'+svg('corner');
+  el('next').firstElementChild.textContent=selected.size?'Запросить образцы':'Перейти к заявке';
+  for(const btn of document.querySelectorAll('.token')){
+    btn.onclick=()=>{
+      const i=ids().indexOf(btn.dataset.id);flip(find(btn.dataset.id));
+      (document.querySelectorAll('.token')[Math.min(i,selected.size-1)]||el('addMore')).focus({preventScroll:true})
+    }
+  }
+  for(const btn of document.querySelectorAll('[data-about]'))btn.onclick=()=>about(find(btn.dataset.about));
+  updateTexture()
+}
+function apply(addition=null){
+ baseOnly=false;
+ scene.change(fmt(),chosen(),addition);
+ updateButtons();
+}
+function flip(x){
+ if(step!==1||!x)return;
+ const add=!selected.has(x.id);
+ const blocked=add&&concerns(selected,x.id).find(r=>r.severity==='block');
+ if(blocked){about(x);return}
+ if(add)selected.add(x.id);else selected.delete(x.id);
+ tell(x.title+(add?' в составе. ':' удалён. ')+'Выбрано '+selected.size+'. '+summary());
+ showPointer(x);apply(add?x:null);
+}
+function displaySet(show){
+ basket=show;
+ el('browse').setAttribute('aria-pressed',String(!show));
+ el('showSet').setAttribute('aria-pressed',String(show));
+ el('catalogue').hidden=el('find').hidden=show;
+ el('basket').hidden=!show;
+ el('group').disabled=show;
+ document.querySelector('.controls').classList.toggle('briefMode',show);
+ updateButtons();
+ const y=el('switcher').getBoundingClientRect().top;
+ const limit=matchMedia('(max-width:760px)').matches?document.querySelector('.stage').getBoundingClientRect().bottom:0;
+ if(y<limit+3)window.scrollBy(0,y-limit-4)
+}
+el('showSet').onclick=()=>displaySet(true);
+el('browse').onclick=el('addMore').onclick=()=>displaySet(false);
+el('copyInci').onclick=async()=>{
+ const names=chosen().map(x=>x.inci).join(', ');
+ try{
+   await navigator.clipboard.writeText(names);
+   el('copyInci').innerHTML=svg('check')+'Скопировано';
+   tell('Список INCI скопирован');
+   setTimeout(()=>el('copyInci').innerHTML=svg('copy')+'Скопировать INCI',1900)
+ }catch{
+   showInfo('<h2>Компоненты INCI</h2><p>Выделите и скопируйте список.</p><textarea id="copyText" readonly rows="4">'+names+'</textarea>');
+   el('copyText').select()
+ }
+};
+const clean=x=>x.toLowerCase().replace(/[^a-z0-9а-яё]/gi,'');
+function visible(){
+ const q=clean(query.value);
+ const items=all.filter(x=>(group.value==='-2'?rules.some(r=>r.pair.includes(x.id)):Number(group.value)<0||x.group===Number(group.value))&&(!q||clean(x.inci+' '+x.title+' '+(x.aliases||'')).includes(q)));
+ const first=['dp2','pg','bet','carb','cu','edta','gly'];
+ const rank=x=>first.includes(x.id)?first.indexOf(x.id):20;
+ return items.sort((a,b)=>rank(a)-rank(b))
+}
+function list(){
+ const matches=visible(), shown=matches.slice(0,expanded||query.value?matches.length:4);
+ el('list').innerHTML=shown.map(x=>
+ '<div class="row"><button type="button" class="pick" data-id="'+x.id+'">'+bead(x)+'<span class="desc"><span class="name">'+x.title+'</span><small>'+x.inci+(x.demo?' · пример':'')+'</small><span class="notice" hidden></span></span><span class="effect" aria-hidden="true"></span><span class="toggle"></span></button><button type="button" class="detail" aria-label="Подробнее о '+x.title+'" data-id="'+x.id+'">'+svg('info')+'</button></div>').join('');
+ for(const b of document.querySelectorAll('.pick')){
+   const x=find(b.dataset.id);
+   b.onclick=()=>flip(x);
+   b.onpointerenter=e=>{if(e.pointerType==='mouse'&&x!==active&&b.dataset.state!=='blocked')showPointer(x)};
+   b.onfocus=()=>{if(b.matches(':focus-visible')&&x!==active&&b.dataset.state!=='blocked')showPointer(x)};
+ }
+ document.querySelectorAll('.detail').forEach(b=>{b.onclick=()=>about(find(b.dataset.id))});
+ if(!matches.length)el('list').innerHTML='<p class="empty">Совпадений нет. Измените запрос или выберите другую группу.</p>';el('more').hidden=matches.length<=4||!!query.value;
+ el('more').innerHTML=(expanded?'Свернуть':'Все компоненты · '+matches.length)+svg('down');el('more').setAttribute('aria-expanded',String(expanded));
+ if(expanded)el('more').querySelector('svg').style.transform='rotate(180deg)';
+ updateButtons();showPointer(shown.find(x=>selected.has(x.id))||shown[0]);
+}
+function fillGoals(){
+ goal.innerHTML='';addOpt(goal,'Обсудить с технологом',-1);
+ catalog.goals.forEach((g,i)=>addOpt(goal,g,i));
+}
+addOpt(group,'Все компоненты',-1);
+catalog.groups.forEach((s,i)=>addOpt(group,s,i));
+addOpt(group,'С ограничениями',-2);
+group.onchange=()=>{expanded=false;query.value='';list()};
+el('find').onclick=()=>{
+ const hidden=el('searchrow').hidden=!el('searchrow').hidden;
+ el('find').setAttribute('aria-expanded',String(!hidden));
+ query.value='';expanded=false;list();if(!hidden)query.focus();
+};
+query.oninput=()=>list();
+query.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();el('find').click();el('find').focus()}};
+function showInfo(html){
+ el('explainBody').innerHTML=html;
+ if(!info.open)info.showModal();
+ info.scrollTop=0;info.querySelector('.dismiss').focus({preventScroll:true})
+}
+const sampleScope='В примере используются трипептид меди, динатриевая ЭДТА и карбомер из внешних спецификаций. Их поставка ProActive не подтверждена.';
+function explainLimits(){
+ const report=check(selected);
+ const known=report.matched;
+ const count=report.unknown;
+ const unknown=count?'<p>Для '+count+' '+plural(count,'пары','пар','пар')+' в вашем составе нет данных. Совместимость этих компонентов уточнит технолог.</p>':'';
+ let line=known.length?'<h3>В вашем составе</h3>'+known.map(describeRule).join(''):'';
+ const extra=rules.filter(r=>!known.includes(r));
+ showInfo('<h2>Проверка сочетаний</h2>'+unknown+line+(extra.length?'<h3>Правила подбора</h3>'+extra.map(describeRule).join(''):'')+'<p class="fineprint">'+sampleScope+' Для остальных сочетаний нужна проверка.</p><button id="ruleFilter" class="primary">Показать эти компоненты</button>');
+ el('ruleFilter').onclick=()=>{
+   info.close();group.value=-2;expanded=false;query.value='';displaySet(false);list();
+   el('switcher').scrollIntoView({block:'nearest'});el('browse').focus({preventScroll:true})
+ }
+}
+el('limits').onclick=el('ruleStatus').onclick=explainLimits;
+function about(x){
+ const allRules=rules.filter(r=>r.pair.includes(x.id));
+ const block=concerns(selected,x.id).find(r=>r.severity==='block');
+ const other=block?peer(block,x.id):null;
+ const action=block?'Заменить «'+other.title+'»':actionName(x);
+ const source=x.url?'<a class="source" href="https://proactive.ru/'+x.url+'" rel="noopener noreferrer" target="_blank">В составе ProActive '+svg('corner')+'</a>':'';
+ const details=x.demo?'Демонстрационное сырьё. Доступность для заказа нужно уточнить у ProActive.':'Доступность образца и совместимость с основой проверит технолог.';
+ showInfo('<h2>'+x.title+'</h2><p><strong>'+x.inci+'</strong> · '+catalog.groups[x.group]+'</p>'+
+   (block?describeRule(block)+'<p>Замените «'+other.title+'» на «'+x.title+'» или оставьте состав без изменений.</p>':allRules.map(describeRule).join(''))+
+   '<p class="fineprint">'+details+'</p>'+source+'<button type="button" class="primary">'+action+'</button>'+(block?'<button id="keep" class="text-btn">Оставить как есть</button>':''));
+ el('explainBody').querySelector('.primary').onclick=()=>{
+   info.close();
+   if(block){
+     const next=ids().filter(id=>id!==other.id);
+     if(check([...next,x.id]).blocked.length)return explainLimits();
+     selected.delete(other.id);baseOnly=false;scene.change(fmt(),chosen());
+   }
+   flip(x)
+ };
+ if(block)el('keep').onclick=()=>info.close()
+}
+el('how').onclick=()=>{
+ showInfo('<h2>Как это работает</h2><p><strong>Выберите основу и компоненты.</strong> Ищите по русскому названию или INCI. Во вкладке «Состав» можно удалить компонент и скопировать список.</p><p><strong>Сравните текстуру.</strong> В режиме «1 кг» видно, как компонент расходится по всему объёму. Кнопка с глазом скрывает печать. Нажмите «Обзор» и потяните за сцену, чтобы оглядеться в лаборатории. Кнопка «К банке» возвращает крупный план. Выберите «Чаша», чтобы увидеть тот же состав в низкой банке. Поверните ёмкость, нажмите «Проба текстуры» и посмотрите, как выравнивается след. Кнопки «До» и «После» показывают основу и смесь. Отметка на каждой шкале соответствует исходной основе.</p><p>Густота, прозрачность, кремовость и вид компонента в сцене условны. Реальные свойства зависят от сырья и технологии.</p><p><strong>Проверьте сочетания.</strong> Замок означает запрет, предупреждение — обязательную консультацию. Отсутствие правила не подтверждает совместимость.</p><p class="fineprint">Это демо. Используйте вымышленные контакты. Письма не отправляются.</p>')
+};
+info.querySelector('.dismiss').onclick=()=>info.close();
+info.onclick=e=>{if(e.target===info){const r=info.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)info.close()}};
+function zoom(){
+ fixed=!fixed;$('.stage').classList.toggle('expanded',fixed);$('main').inert=fixed;
+ el('enlarge').setAttribute('aria-label',fixed?'Свернуть модель':'Увеличить модель');
+ el('enlarge').title=el('enlarge').getAttribute('aria-label');el('enlarge').innerHTML=svg(fixed?'close':'zoom');
+}
+el('enlarge').onclick=zoom;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fixed){e.preventDefault();zoom()}});
+el('more').onclick=()=>{expanded=!expanded;list();if(expanded){document.querySelectorAll('.pick')[4].focus({preventScroll:true});document.querySelectorAll('.pick')[4].scrollIntoView({block:'nearest'})}else el('more').focus()};
+el('clear').onclick=()=>{selected.clear();apply();showPointer(visible()[0]||all[0]);tell('Подборка очищена');};
+format.onchange=()=>{
+ apply()
+};
+function openStep(n,assist=false){
+
+ if(baseOnly)compare(false);
+ step=n; el('pointer').hidden=step!==1&&!selected.size; if(n===2&&selected.size)showPointer(find([...selected].at(-1)));
+ for(const [i,s]of ['selection','request','thanks'].entries())el(s).hidden=i+1!==n;
+ el('previous').toggleAttribute('aria-current',n===1);el('step2').toggleAttribute('aria-current',n!==1);
+ if(n===1){el('previous').setAttribute('aria-current','step')}
+ if(n===2){
+   el('step2').setAttribute('aria-current','step');
+   el('brief').textContent=catalog.formats[fmt()]+' · '+([...selected].map(id=>find(id).title).join(', ')||'Подбор с технологом');
+   el('samples').checked=Boolean(selected.size)&&!assist;el('samples').disabled=selected.size===0;
+   const review=check(selected);
+   const consult=review.review.length>0;
+   el('advice').disabled=consult;
+   const box=el('formRules');
+   box.innerHTML=(consult?'<strong>Консультация обязательна</strong><br>'+review.review.map(r=>pairName(r)+' · '+r.reason).join('<br>'):'')+
+    (review.unknown?'<p>'+review.unknown+' '+plural(review.unknown,'пара','пары','пар')+' без данных. Сочетания проверит технолог.</p>':'')+
+    (chosen().some(x=>x.demo)?'<p>Наличие демонстрационного сырья нужно уточнить у ProActive.</p>':'');
+   box.hidden=!box.innerHTML;
+   el('advice').checked=true;el('advice').setCustomValidity('');el('error').textContent='';
+ }
+ if(n===3){el('previous').disabled=true}
+ updateButtons();window.scrollTo(0,0);$('.pane:not([hidden]) h1').focus({preventScroll:true});
+}
+el('previous').onclick=()=>{if(step===2)openStep(1)};el('edit').onclick=()=>openStep(1);
+el('next').onclick=()=>openStep(2);el('assist').onclick=()=>openStep(2,true);
+el('example').onclick=()=>{
+ for(const [k,v]of Object.entries({company:'Лаборатория «Пример»',person:'Анна',email:'anna@example.org',note:'Планируем испытания в собственной лаборатории. Нужна документация по выбранным компонентам.'})){
+   form.elements[k].value=v;form.elements[k].setCustomValidity('')
+ }
+
+};
+form.oninput=e=>{e.target.setCustomValidity('');el('advice').setCustomValidity('');el('error').textContent=''};
+const enc=s=>btoa(Array.from(new TextEncoder().encode(s),i=>String.fromCharCode(i)).join(''));
+form.onsubmit=e=>{
+ e.preventDefault();
+ const samples=el('samples').checked,advice=el('advice').checked;
+ if(validateSelection(selected,advice)){el('error').textContent='Проверьте сочетания в составе и условия консультации.';return}
+ if(!samples&&!advice){el('advice').setCustomValidity('Выберите, что вам нужно.');el('advice').reportValidity();return}
+ const input=Object.fromEntries(new FormData(form));
+ for(const k of ['company','person','email'])if(!input[k].trim()){form.elements[k].setCustomValidity('Заполните поле.');form.elements[k].reportValidity();return}
+ const data={format:fmt(),goal:purpose(),ids:[...selected],samples,advice};
+ const memo=['Демо · '+input.company.trim(),input.person.trim()+' <'+input.email.trim()+'>','',
+ 'Средство — '+catalog.formats[fmt()],'Задача — '+(catalog.goals[purpose()]||'Уточнить с технологом'),
+ 'Компоненты INCI — '+(data.ids.map(id=>find(id).inci).join(', ')||'Нужен подбор'),
+ ...(check(selected).review.map(r=>'Требуется проверка — '+pairName(r))),
+ ...(check(selected).unknown?['Пар без данных о совместимости — '+check(selected).unknown]:[]),
+ ...(chosen().some(x=>x.demo)?['Уточнить доступность — '+chosen().filter(x=>x.demo).map(x=>x.inci).join(', ')]:[]),
+ 'Запрос — '+[samples?'образцы':'',advice?'консультация':''].filter(Boolean).join(' и '),input.note.trim()?'\n'+input.note.trim():''].join('\n').trim();
+ const subject='ProActive · DEMO';
+ mail=['MIME-Version: 1.0','Subject: =?UTF-8?B?'+enc(subject)+'?=','From: lab@example.org','To: sales@example.org','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',enc(memo).match(/.{1,76}/g).join('\r\n')].join('\r\n');
+ el('state').textContent='Черновик готов. Скачайте письмо, чтобы сохранить подборку. Данные не отправлены.';
+ el('preview').textContent=memo;openStep(3);
+};
+el('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([mail],{type:'message/rfc822'}));a.download='ProActive-demo.eml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)};
+el('restart').onclick=()=>{selected.clear();form.reset();format.value=0;group.value=-1;query.value="";baseOnly=false;scene.change(0,[]);fillGoals();expanded=false;displaySet(false);list();el('searchrow').hidden=true;el('find').setAttribute('aria-expanded','false');el('previous').disabled=false;el('preview').textContent=mail='';openStep(1)};
+fillGoals();scene.change(0,[]);
+const example=new URL(location.href).searchParams.get('example')==='copper';
+if(example)group.value='-2';
+list();
+if(example)flip(find('cu'));
+if(window.top!==window){
+ document.body.classList.add('framed');
+ window.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&!info.open&&!fixed&&!e.defaultPrevented){
+      window.parent.postMessage('pa-lab.close','*');
+   }
+ })
+}

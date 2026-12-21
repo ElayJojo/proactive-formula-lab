@@ -1,0 +1,109 @@
+/* Studio optics and stage controls */
+.stage,#viewport,.stage.expanded{background:#0d2138}
+#viewport.fallback{background-color:#11243e}
+#pointer,#pointSub{color:white;text-shadow:0 1px 5px #031225,0 1px 16px #041226ce}
+#pointTitle{font-weight:bold}
+#pointSub{color:#e4edf9}
+#pointer i,#pointer i:before{background:#ebf6ff;box-shadow:0 0 3px #1a2848}
+.stage-top{gap:10px}
+#enlarge,#ink{background:rgba(15,35,60,.55);border:1px solid #e6f4ff4d;color:#fff;backdrop-filter:blur(16px);min-height:43px;flex-shrink:0}
+#ink{margin-left:auto;display:inline-flex;font-size:15px;align-items:center;font-weight:700;gap:8px;line-height:1;height:43px;padding:0 15px;border-radius:26px}
+#ink[aria-pressed=true] .no-ink{display:none}
+#ink[aria-pressed=false]{background:#e2edfa;color:#192745}
+#ink:hover,#enlarge:hover{background:#f4f8ff;color:#15233d}
+#ink svg{width:20px;height:20px}
+#enlarge{margin-left:auto}
+#ink:not([hidden])+#enlarge{margin-left:0}
+.stage #readout{color:white;text-shadow:0 1px 5px #0e2345}
+.stage .scale{background:#b5c8dc63;border-radius:10px;overflow:visible}
+.stage .scale i{background:#f4faff}
+.stage .changed .scale b{background:#ffdae7;border-inline-color:#243654}
+#viewOptions .view-switch,#viewOptions #probe,#viewOptions #replay{background:#fffffff4}
+#viewOptions #compare[aria-pressed=true],#viewOptions .view-switch button[aria-pressed=true]{background:#102542;color:#fff}
+#viewOptions .view-switch button:not([aria-pressed=true]):hover,#viewOptions :is(#probe,#replay,#compare:not([aria-pressed=true])):hover{background:#e1eeff}
+#cue,#compareFlag{box-shadow:0 3px 15px #07234226}
+@container(max-width:610px){
+ #ink{width:43px;padding:0}
+ #ink span{display:none}
+ .stage-top{gap:6px}
+ .stage-top .identity{max-width:57%}
+}
+@media(max-width:760px){
+ .stage:not(.expanded){background:#10233c}
+ .stage:not(.expanded) #viewport:after{background:linear-gradient(transparent,#10233c)}
+ .stage:not(.expanded) .stage-top{gap:5px}
+ .stage:not(.expanded) #ink{width:40px;height:40px;min-height:40px;padding:0}
+ .stage:not(.expanded) #ink span{display:none}
+ .stage:not(.expanded) :is(#cue,#compareFlag){max-width:calc(100% - 123px)}
+ .stage:not(.expanded) #enlarge{width:40px;min-height:40px}
+}
+@media(max-width:360px){.stage:not(.expanded) :is(#cue,#compareFlag){left:10px;max-width:calc(100% - 112px)}}
+.stage:not(.expanded):has(#world[data-phase="mixing"],#world[data-phase="testing"]) #readout{filter:none}
+@media(min-width:761px){
+ #viewport:after{content:"";position:absolute;inset:auto 0 0;height:26%;background:linear-gradient(transparent,#07152963 46%,#08162c85);pointer-events:none}
+}
+.stage.expanded #viewport:after{content:"";position:absolute;inset:auto 0 0;height:26%;background:linear-gradient(transparent,#07152963 46%,#08162c85);pointer-events:none}
+@media(max-width:760px) and (min-height:750px){
+ :root{--stageHeight:clamp(300px,43svh,425px)}
+}
+
+@media(min-width:761px){
+ .stage:not(.expanded) #cue,.stage:not(.expanded) #compareFlag{top:10.5%}
+}
+@media(min-width:761px) and (max-height:750px){
+ .stage:not(.expanded) #cue,.stage:not(.expanded) #compareFlag{font-size:14px;padding:7px 12px}
+ .stage:not(.expanded) .stage-top{top:16px}
+}
+@media(max-width:760px){
+ .stage:not(.expanded) :is(#cue,#compareFlag){top:6px;left:8px;max-width:calc(100% - 115px);font-size:12px;padding:6px 9px}
+}
+
+#survey{margin-left:auto;background:rgba(11,28,49,.55);border:1px solid #e6f4ff66;color:#fff;backdrop-filter:blur(16px);min-height:43px;flex-shrink:0;gap:8px;font-size:15px;font-weight:700;line-height:1;height:43px;padding:0 16px;border-radius:26px}
+#survey svg{width:20px;height:20px}
+#survey:is([aria-pressed=true],:hover){background:#f4f8ff;color:#15233d}
+.stage #ink,#survey:not([hidden])~#enlarge{margin-left:0}
+.stage #ink{width:43px;padding:0}
+.stage #ink span{display:none}
+#viewport[data-view=room] ~ #readout,#viewport[data-view=room] #pointer{visibility:hidden}
+.stage-top .identity{filter:drop-shadow(0 1px 5px #0715286b)}
+.stage #readout{filter:none;text-shadow:0 1px 4px #041e39,0 1px 8px #081e3989}
+@media(min-width:761px){
+ .stage #viewport:after{background:linear-gradient(transparent,#07152945 42%,#071529bc);height:20%}
+}
+@container(max-width:531px){
+ .stage-top .identity{max-width:38%}
+ #survey{min-width:42px;padding:0 11px;font-size:14px;gap:5px}
+ .stage-top #ink,.stage-top #enlarge,#survey{min-height:40px;height:40px}
+}
+@container(max-width:368px){
+ #survey span{display:none}
+ #survey{padding:0 8px}
+ .stage-top .identity{max-width:37%}
+}
+@media(max-width:760px){
+ .stage:not(.expanded) .stage-top .identity{max-width:34%}
+ .stage:not(.expanded):has(#cue:not([hidden])) #survey,.stage:not(.expanded):has(#compareFlag:not([hidden])) #survey{display:none}
+ .stage:not(.expanded):has(#cue:not([hidden])) #ink,.stage:not(.expanded):has(#compareFlag:not([hidden])) #ink{margin-left:auto}
+ .stage:not(.expanded):has(#ink[hidden]) #enlarge{margin-left:auto}
+ .stage:not(.expanded):has(#ink[hidden]) #survey{margin-left:0}
+}
+
+@container(max-width:465px){
+ #survey span{display:none}
+ #survey{width:40px;padding-inline:0}
+ .stage-top{gap:5px}
+}
+.stage #viewport[data-view=room]::after{height:13%;opacity:.6}
+.stage #viewport[data-view=room]~.stage-top #ink{display:none}
+
+#roomHint{position:absolute;left:50%;bottom:calc(3.8cqh + 64px);transform:translateX(-50%);white-space:nowrap;pointer-events:none;background:#0a1f3bb0;color:white;display:flex;align-items:center;gap:8px;font-size:15px;line-height:1;font-weight:700;border-radius:20px;padding:8px 14px;backdrop-filter:blur(8px)}
+#roomHint svg{width:20px;height:20px}
+@media(min-width:761px) and (max-height:590px){#roomHint{display:none}}
+@media(max-width:760px){
+ .stage:not(.expanded) #roomHint{font-size:13px;bottom:calc(env(safe-area-inset-bottom) + 52px);padding:4px 11px;background:transparent}
+ .stage.expanded #roomHint{font-size:14px;bottom:calc(5svh + 60px)}
+ .stage #viewport[data-view=room] ~ .stage-top #survey span{display:inline}
+ .stage #viewport[data-view=room] ~ .stage-top #survey{width:auto;margin-left:auto;padding-inline:12px}
+ .stage #viewport[data-view=room] ~ .stage-top #enlarge{margin-left:0}
+}
+@media(max-width:760px) and (max-height:650px){.stage:not(.expanded) #roomHint{display:none}}

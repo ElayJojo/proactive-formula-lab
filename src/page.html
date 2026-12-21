@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e1e9fa">
+<meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer">
+<title>ProActive · Лаборатория в 3D</title>
+<link rel="icon" href="data:,">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.3 4.3L19 7"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="corner" viewBox="0 0 24 24"><path d="m5 19 14-14M5 5h14v14"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8v.1"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+<symbol id="orbit" viewBox="0 0 24 24"><path d="M7 17c-3.1-.9-5-2.7-5-5 0-3.1 4.5-5.5 10-5.5S22 9 22 12c0 3.2-4.1 5.2-10.4 5.3M14 14l-3.3 3.3 3.3 3.2"/><circle cx="12" cy="12" r="1.7"/></symbol>
+<symbol id="macroIcon" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.5"/><path d="m16 16 5 5M7 10.5h7m-3.5-3.4v7"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1.8 6.3"/></symbol>
+<symbol id="compareIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 2v20M12 5h5m-5 3h7m-7 3h9m-9 3h9m-9 3h7"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="m3 12 4 4 7-8M3 5h17M13 18h7M17 12h3"/></symbol>
+<symbol id="liquid-drop" viewBox="0 0 24 24"><path d="M12 2c-2.7 4.4-7 8.3-7 12.5a7 7 0 0 0 14 0C19 10.3 14.7 6.4 12 2Z"/><path d="M8.2 14a4 4 0 0 0 3 4.2"/></symbol>
+<symbol id="liquid-flow" viewBox="0 0 24 24"><path d="M3 9c6-7 11 6 18-1M3 14c6-7 11 6 18-1M3 19c6-7 11 6 18-1"/></symbol>
+<symbol id="liquid-dust" viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.2"/><circle cx="15" cy="5.5" r="1.25"/><circle cx="16.5" cy="13" r="3.25"/><circle cx="5" cy="16.5" r="1.45"/><circle cx="10.5" cy="19.3" r="1.2"/><path d="M10 12.5h.2M19 19h.3"/></symbol>
+<symbol id="tool" viewBox="0 0 24 24"><path d="M5 19c-2-2-1-4 0-5L17 3q2-2 4 0t0 4L10 19q-3 3-5 0ZM11 9l4 4M3 22h15"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="m12 3 10 17H2L12 3ZM12 10v4m0 3v.1"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v12h1"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="m7 4 12 8-12 8Z"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+</svg>
+<div class="lab">
+  <section class="stage" aria-label="Объёмная модель состава">
+    <div id="viewport" tabindex="0" role="group" aria-label="3D-лаборатория. Потяните за сцену или используйте стрелки, чтобы осмотреть пространство. Клавиша Home возвращает исходный ракурс.">
+      <canvas id="world"></canvas>
+      <div id="pointer" aria-hidden="true"><i></i><div><span id="pointTitle"></span><span id="pointSub"></span></div></div>
+    </div>
+    <div class="stage-top">
+      <img class="identity" alt="Цитомед ProActive" src="data:image/svg+xml;base64,___BRAND___">
+      <button id="survey" type="button" aria-label="Обзор лаборатории" aria-pressed="false" title="Оглядеться в лаборатории"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v10"/></svg><span>Обзор</span></button>
+      <button id="ink" title="Скрыть печать" aria-label="Фирменная печать" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 12c4.8-8.6 15.2-8.6 20 0-4.8 8.6-15.2 8.6-20 0Z"/><circle cx="12" cy="12" r="3"/><path class="no-ink" d="M3 3l18 18"/></svg><span>Печать</span></button>
+      <button id="enlarge" aria-label="Увеличить модель" title="Увеличить модель"><svg><use href="#zoom"/></svg></button>
+    </div>
+    <div id="roomHint" hidden><svg><use href="#orbit"/></svg>Потяните, чтобы осмотреться</div>
+    <div id="viewOptions">
+      <div class="view-switch" role="group" aria-label="Вид модели">
+        <button id="overview" aria-pressed="true" title="Прозрачная банка Цитомед 1 кг" aria-label="Банка 1 кг">1 кг</button>
+        <button id="glassView" aria-pressed="false" title="Стеклянная банка" aria-label="Стеклянная банка"><svg viewBox="0 0 24 24"><path d="M5 8v-3h14v3l2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8l2-2zm0 0h14M3 13q4-1.6 9 0t9 0"/></svg>Чаша</button>
+        <button id="macro" aria-pressed="false" title="Приблизить состав" aria-label="Текстура"><svg><use href="#macroIcon"/></svg>Текстура</button>
+      </div>
+      <button id="compare" hidden aria-pressed="false" title="Показать основу без добавок"><svg><use href="#compareIcon"/></svg><span>До</span></button>
+      <button id="probe" aria-label="Проба текстуры" title="Провести шпателем по поверхности"><svg><use href="#tool"/></svg><span>Проба текстуры</span></button>
+      <button id="replay" hidden title="Повторить добавление последнего компонента" aria-label="Повторить добавление"><svg><use href="#reset"/></svg></button>
+    </div>
+    <div id="compareFlag" hidden>Исходная основа</div><div id="readout" aria-label="Визуальная модель текстуры"></div>
+    <div id="cue" role="status" hidden></div>
+    
+  </section>
+  <main>
+    <header>
+      <nav aria-label="Этапы заявки">
+        <button id="previous" class="step" aria-current="step"><b>1</b>Компоненты</button><i></i>
+        <span class="step" id="step2"><b>2</b>Заявка</span>
+      </nav>
+      <button id="how"><svg><use href="#info"/></svg>Как это работает</button>
+    </header>
+    <div id="selection" class="pane">
+      <div class="intro">
+        <h1 tabindex="-1">Соберите формулу</h1>
+        <p>Добавляйте компоненты и сравнивайте текстуру. Свойства смеси показаны условно.</p>
+      </div>
+      <div class="controls">
+        <label><span>Основа</span><select id="format" aria-label="Продукт"></select><svg><use href="#down"/></svg></label>
+        <label><span>Группа</span><select id="group" aria-label="Группа компонентов"></select><svg><use href="#down"/></svg></label>
+      </div>
+      <div class="section-name" id="switcher">
+        <button id="browse" aria-controls="catalogue" aria-pressed="true">Компоненты</button>
+        <button id="showSet" aria-controls="basket" aria-pressed="false">Состав <span id="count">0</span><svg id="warningSignal" hidden><use href="#warn"/></svg></button>
+        <button id="find" aria-label="Найти по названию или INCI" aria-expanded="false"><svg><use href="#search"/></svg><span>Поиск</span></button>
+      </div>
+      <div id="catalogue">
+      <div id="searchrow" hidden><input type="search" id="query" aria-label="Поиск по названию или INCI" placeholder="Например, дипептид или glycol" autocomplete="off"></div>
+      <div id="list"></div>
+      <div class="browse-links"><button id="more" class="text-btn"></button><button id="limits" class="text-btn" aria-haspopup="dialog"><svg><use href="#book"/></svg>Ограничения</button></div>
+      </div>
+      <div id="basket" hidden>
+        <div id="effectSummary"></div>
+        <div id="selected"></div>
+        <div id="summary-actions"><button type="button" class="text-btn" id="copyInci"><svg><use href="#copy"/></svg>Скопировать INCI</button><button type="button" class="text-btn" id="clear">Сбросить</button></div>
+        <p id="basketEmpty">Здесь появятся выбранные компоненты и статус проверки сочетаний.</p>
+        <button id="addMore" class="text-btn"><svg><use href="#plus"/></svg>Добавить компонент</button>
+      </div>
+      <button id="ruleStatus" hidden type="button" aria-haspopup="dialog"></button>
+      <footer>
+        <button type="button" class="primary" id="next"><span>Перейти к заявке</span><svg><use href="#arrow"/></svg></button>
+        <button type="button" id="assist" class="text-btn">Нужна помощь с подбором</button>
+      </footer>
+    </div>
+    <form class="pane" id="request" hidden>
+      <div class="intro">
+        <h1 tabindex="-1">Заявка технологу</h1>
+        <p id="brief"></p>
+        <button id="edit" type="button" class="text-btn">Изменить подбор</button>
+      </div>
+      <div id="formRules" hidden></div>
+      <div class="checks">
+        <label><input id="samples" type="checkbox" checked> Образцы компонентов</label>
+        <label><input id="advice" type="checkbox" checked> Консультация</label>
+      </div>
+      <div class="fields"><label class="wide">Задача проекта<select name="goal" id="goal"></select></label>
+        <label>Компания<input name="company" required maxlength="100" placeholder="Название компании" autocomplete="off"></label>
+        <label>Контактное лицо<input name="person" required maxlength="100" placeholder="Ваше имя" autocomplete="off"></label>
+        <label class="wide">Рабочая почта<input type="email" name="email" placeholder="name@company.ru" required maxlength="160" autocomplete="off"></label>
+        <label class="wide">Что важно учесть?<textarea name="note" rows="2" placeholder="Например, для какого проекта нужны образцы" maxlength="700"></textarea></label>
+      </div>
+      <div class="demo"><div><strong>Демонстрация.</strong> Используйте вымышленные контакты. Письмо останется в браузере.</div><button type="button" id="example">Заполнить пример</button></div>
+      <footer>
+        <button class="primary" id="save"><span>Создать тестовую заявку</span><svg><use href="#arrow"/></svg></button>
+        <div id="error" role="alert"></div>
+      </footer>
+    </form>
+    <div class="pane" id="thanks" hidden>
+      <div class="stamp"><svg><use href="#check"/></svg></div>
+      <h1 tabindex="-1">Заявка собрана</h1>
+      <p id="state"></p>
+      <details open><summary>Предпросмотр письма</summary><pre id="preview"></pre></details>
+      <div class="links"><button id="download" class="text-btn">Скачать письмо</button></div>
+      <button class="primary" id="restart">Собрать ещё одну формулу<svg><use href="#arrow"/></svg></button>
+    </div>
+    <div class="sr" id="live" role="status" aria-live="polite"></div>
+  </main>
+</div>
+<dialog id="explain" aria-label="Подробности">
+  <button class="dismiss" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+  <div id="explainBody"></div>
+</dialog>
+<script>
+/*APP*/</script>
+</body>
+</html>

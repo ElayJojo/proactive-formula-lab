@@ -1,0 +1,254 @@
+{
+  "edition": "materials-3d-texture-2",
+  "formats": [
+    "Крем для лица",
+    "Сыворотка",
+    "Кремовая маска",
+    "Гель для волос"
+  ],
+  "goals": [
+    "Сияние и тон",
+    "Упругость",
+    "Восстановление",
+    "Увлажнение",
+    "Мимические морщины",
+    "Уход вокруг глаз",
+    "Уход за волосами"
+  ],
+  "groups": [
+    "Пептиды",
+    "Увлажнители",
+    "Растворители",
+    "Текстура",
+    "Хелаторы"
+  ],
+  "items": [
+    {
+      "id": "dp2",
+      "title": "Дипептид-2",
+      "inci": "Dipeptide-2",
+      "group": 0,
+      "kind": "drop",
+      "h": 202,
+      "tint": "#e0e6ea",
+      "fx": [
+        0.68,
+        1.08,
+        -1.34
+      ],
+      "url": "revive-skin-active"
+    },
+    {
+      "id": "pg",
+      "title": "Пропиленгликоль",
+      "inci": "Propylene Glycol",
+      "group": 2,
+      "kind": "flow",
+      "h": 260,
+      "tint": "#d9e3ea",
+      "fx": [
+        -1.42,
+        -1.38,
+        1.99
+      ],
+      "url": "regain-skin-active"
+    },
+    {
+      "id": "bet",
+      "title": "Бетаин",
+      "inci": "Betaine",
+      "group": 1,
+      "kind": "dust",
+      "h": 19,
+      "tint": "#efeae1",
+      "fx": [
+        0.32,
+        1.51,
+        -1.37
+      ],
+      "url": "crystalight-active"
+    },
+    {
+      "id": "gly",
+      "title": "Глицерин",
+      "inci": "Glycerin",
+      "group": 1,
+      "kind": "flow",
+      "h": 172,
+      "tint": "#d9e3ea",
+      "fx": [
+        0.79,
+        -0.67,
+        1.28
+      ],
+      "url": "revive-skin-active"
+    },
+    {
+      "id": "ah8",
+      "title": "Ацетил гексапептид-8",
+      "inci": "Acetyl Hexapeptide-8",
+      "group": 0,
+      "kind": "drop",
+      "h": 332,
+      "tint": "#e0e6ea",
+      "fx": [
+        0.52,
+        0.48,
+        -0.51
+      ],
+      "url": "miorlx-active"
+    },
+    {
+      "id": "iso",
+      "title": "Изопентилдиол",
+      "inci": "Isopentyldiol",
+      "group": 2,
+      "kind": "flow",
+      "h": 223,
+      "tint": "#d9e3ea",
+      "fx": [
+        -0.64,
+        -0.42,
+        1.1
+      ],
+      "url": "regain-skin-active"
+    },
+    {
+      "id": "pt8",
+      "title": "Пальмитоил трипептид-8",
+      "inci": "Palmitoyl Tripeptide-8",
+      "group": 0,
+      "kind": "drop",
+      "h": 284,
+      "tint": "#e0e6ea",
+      "fx": [
+        0.39,
+        0.69,
+        -0.61
+      ],
+      "url": "neutra-skin-active"
+    },
+    {
+      "id": "hs",
+      "title": "Гидроксистеариновая кислота",
+      "inci": "Hydroxystearic Acid",
+      "group": 3,
+      "kind": "dust",
+      "h": 40,
+      "tint": "#efeae1",
+      "fx": [
+        1.84,
+        0.85,
+        -0.85
+      ],
+      "url": "regain-skin-active"
+    },
+    {
+      "id": "td2",
+      "title": "Тридекапептид-2",
+      "inci": "Tridecapeptide-2",
+      "group": 0,
+      "kind": "drop",
+      "h": 179,
+      "tint": "#e0e6ea",
+      "fx": [
+        -0.4,
+        -0.54,
+        0.56
+      ],
+      "url": "regain-skin-active"
+    },
+    {
+      "id": "nt7",
+      "title": "Никотиноил тетрапептид-7",
+      "inci": "Nicotinoyl Tetrapeptide-7",
+      "group": 0,
+      "kind": "drop",
+      "h": 349,
+      "tint": "#e0e6ea",
+      "fx": [
+        0.17,
+        0.54,
+        -0.22
+      ],
+      "url": "regain-skin-active"
+    },
+    {
+      "id": "ph12",
+      "title": "Пальмитоил гексапептид-12",
+      "inci": "Palmitoyl Hexapeptide-12",
+      "group": 0,
+      "kind": "drop",
+      "h": 212,
+      "tint": "#e0e6ea",
+      "fx": [
+        0.34,
+        0.69,
+        -0.63
+      ],
+      "url": "revive-skin-active"
+    },
+    {
+      "id": "bt1",
+      "title": "Биотиноил трипептид-1",
+      "inci": "Biotinoyl Tripeptide-1",
+      "group": 0,
+      "kind": "drop",
+      "h": 153,
+      "tint": "#e0e6ea",
+      "fx": [
+        0.41,
+        -0.52,
+        0.66
+      ],
+      "url": "2hair-active"
+    },
+    {
+      "id": "cu",
+      "title": "Трипептид меди-1",
+      "inci": "Copper Tripeptide-1",
+      "group": 0,
+      "kind": "drop",
+      "h": 213,
+      "demo": true,
+      "aliases": "GHK Cu медный пептид",
+      "fx": [
+        -0.31,
+        -0.42,
+        0.84
+      ],
+      "tint": "#6694b5"
+    },
+    {
+      "id": "edta",
+      "title": "Динатриевая ЭДТА",
+      "inci": "Disodium EDTA",
+      "group": 4,
+      "kind": "dust",
+      "h": 214,
+      "demo": true,
+      "aliases": "эдта edta 2na",
+      "fx": [
+        -0.22,
+        -0.37,
+        0.81
+      ],
+      "tint": "#efeae1"
+    },
+    {
+      "id": "carb",
+      "title": "Карбомер",
+      "inci": "Carbomer",
+      "group": 3,
+      "kind": "dust",
+      "h": 210,
+      "demo": true,
+      "fx": [
+        2.25,
+        -0.54,
+        1.16
+      ],
+      "tint": "#efeae1"
+    }
+  ]
+}
