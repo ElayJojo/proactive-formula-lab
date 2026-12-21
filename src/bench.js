@@ -16,10 +16,6 @@ uniform sampler2D planar;
 uniform vec2 pixels;
 uniform vec3 props[8];
 uniform bool kilogram;
-float stroke(vec2 p,float width){
- vec2 u=vec2(p.x*width,p.y);
- return noise(u)*.7+.3*noise(u+111.);
-}
 void main(){
  vec3 n=normalize(N),v=normalize(cameraPosition-P);
  vec3 R=reflect(-v,n);
@@ -28,54 +24,48 @@ void main(){
  float dist=length(p);
  vec2 uv=gl_FragCoord.xy/pixels;
  uv.y=1.-uv.y;
- // Linear grain runs along the long axis of the worktop. The short
- // dimension is band limited using the world-space pixel footprint.
- float pixel=max(.00001,fwidth(p.y));
- float scratch=stroke(vec2(p.x,p.y*33.),.28)-.5;
- float grain=(stroke(vec2(p.x,p.y*97.),.946)-.5)*(.61+.39*(1.-smoothstep(.007,.1,pixel)));
- float polish=stroke(vec2(p.x,p.y*13.4),.183)-.5;
- float fine=hash(gl_FragCoord.xy)-.5;
- float marks=(.112*scratch+.113*grain+.064*polish+.038*fine);
- float fresnel=pow(1.-front,3.8);
- float contact=g((dist-1.42)/.156);
- float fade=smoothstep(.035,4.52,dist-1.55);
- // Real mirrored scene, sampled with a wider lobe across the brush marks.
- vec2 blur=vec2(.0021,.00083)*(1.+2.53*fade);
- float lod=.71+fade*1.38+.395*polish;
- vec2 coord=uv+vec2(.00062*fine,.0034*scratch+.0022*grain)*(1.+1.8*fade);
- vec3 refl=textureLod(planar,coord,lod).rgb*2.;
- for(int i=1;i<=3;i++){
-   vec2 stepUV=blur*vec2(float(i),sin(float(i)*3.76));
-   refl+=textureLod(planar,coord+stepUV,lod).rgb;
-   refl+=textureLod(planar,coord-stepUV,lod).rgb;
- }
- refl*=.125;
- // Long softboxes reflected by the steel.
+ // Satin stainless steel. The lab mirror provides spatial features; reduce surface
+ // scratches as soon as the pixel footprint is larger than the brush spacing.
+ float footprint=max(.00001,fwidth(p.y));
+ float grain=(noise(p*vec2(4.7,197.))-.5)*(1.-smoothstep(.002,.021,footprint));
+ float fine=hash(floor(p*vec2(124.,401.)))-.5;
+ float scratch=.42*grain+.39*fine;
+ float fresnel=pow(1.-front,4.);
+ float contact=g((dist-(kilogram?1.49:1.55))/.109);
+ float fade=smoothstep(.04,4.84,dist-1.48);
  float a=atan(R.x,-R.z+.00001);
- float line=pow(max(0.,cos(a*13.1+.36)),7.);
- float bands=.197+.276*cos(a*8.46+1.79)+.48*line+.111*cos(24.61*a+2.86);
- float bar=g((p.y+6.6)/1.07)*.27+g((p.y+4.747)/.16)*.155;
- bar+=.65*g((p.y+9.174)/.075)+.119*g((p.y+8.47)/.316);
- vec3 steel=vec3(.436,.491,.532)+vec3(.655,.701,.736)*(bands+bar);
- steel+=.067*cos(.667*p.y-.112*p.x);
- steel+=.094*g((p.x+.85)/1.16);
- float spec=.394+.163*fresnel+.26*(1.-fade);
- vec3 c=mix(steel,refl,spec);
- c+=.191*pow(max(0.,cos(a*8.46+1.79)),4.);
- c+=vec3(.113,.087,.031)*g((a+.15)/.084);
- c=mix(c,vec3(dot(c,vec3(.299,.587,.114))),.186);
- c+=marks*(.91+.49*line);
- c+=vec3(.241,.239,.242)*g((P.z+9.033)/.059);
- c+=.079*g((P.z+.14*P.x+3.46)/.125);
+ // Offset the rough reflection along the image of the table normal.
+ float lod=.49+1.72*fade+.09*scratch;
+ vec2 coord=uv+vec2(.00034*scratch,.00075*fine)*(1.+fade);
+ vec2 axis=vec2(.00335,.00068)*(.43+1.66*fade);
+ vec3 refl=textureLod(planar,coord,lod).rgb*.4;
+ refl+=(textureLod(planar,coord+axis,lod).rgb+textureLod(planar,coord-axis,lod).rgb)*.21;
+ refl+=(textureLod(planar,coord+2.6*axis,lod+.4).rgb+textureLod(planar,coord-2.6*axis,lod+.4).rgb)*.09;
+ float light=dot(refl,vec3(.2126,.7152,.0722));
+ refl=mix(vec3(light),refl,.66);
+ // Broad cool and warm softboxes, with the opposite wall in their dark gaps.
+ float sx=sin(a-.069*R.y);
+ float soft=band(sx,-.245,.046,.071)+.77*band(sx,.237,.061,.113);
+ float line=band(sx,-.164,.004,.014)+.93*band(sx,.198,.006,.008);
+ float flag=g((sx+.092)/.07)+g((sx-.34)/.054);
+ float gradient=.72-.36*smoothstep(-6.9,5.7,p.y);
+ vec3 steel=vec3(.883,.932,.967)*(gradient+.32*soft-.2*flag+.071*g(sx/.18));
+ float weight=clamp(.608+.165*fresnel-.29*fade,.28,.84);
+ vec3 c=mix(steel,refl,weight);
+ c+=vec3(.21,.231,.25)*line*(.59+.41*smoothstep(-4.,2.,p.y));
+ c+=vec3(.106,.13,.162)*soft;
+ c+=vec3(.11,.136,.17)*g((p.y+8.94)/.136);
+ c+=vec3(.118,.078,.042)*g((sx+.298)/.085);
+ c+=(.021*grain+.013*fine)*(.8+soft);
  // Dark pressure mark at the base, broad occlusion, a warm reflected strip
  // from the chaise and a broken light caustic at the transparent wall.
  float phi=atan(p.x,p.y+.00001);
  float caustic=g((dist-1.79-.09*sin(3.*phi+.78))/.149);
  float arc=.24+.76*pow(.5+.5*cos(phi*7.4+.73),3.);
- c*=1.-.34*g(length((p-vec2(.35,-.163))*vec2(.843,1.))/1.884);
- c*=1.-.654*contact;
- c+=vec3(.258,.301,.348)*caustic*arc;
- c+=vec3(.24,.275,.311)*g((dist-1.624)/.052)*(.66+.26*cos(13.*phi));
+ c*=1.-.24*g(length((p-vec2(.35,-.163))*vec2(.843,1.))/1.884);
+ c*=1.-.58*contact;
+ c+=vec3(.067,.093,.132)*caustic*arc;
+ c+=vec3(.103,.133,.158)*g((dist-1.586)/.052)*(.66+.26*cos(13.*phi));
  c*=1.-.157*g(length((p-vec2(.61,-1.13))*vec2(.69,1.08))/1.51);
  c*=1.-.53*g(length((p-vec2(5.15,-3.18))*vec2(.40,1.16)));
  c*=1.-.25*g(length((p-vec2(-4.68,.17))*vec2(.84,1.04)));

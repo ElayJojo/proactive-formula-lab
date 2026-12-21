@@ -44,6 +44,7 @@ export function attachLab(){
  const {scene,dispenser,drop,thread,dust}=model;
  let kg=true,initialPitch=.196;
  canvas.dataset.jar='1kg';
+ let studioLayout=false,usableRatio=1,offsetX=0,offsetY=0,hasSheet=false,freeHeight=1;
  let width=1,height=1,now=0,last=null,raf=0,stopped=false,sceneVisible=true;
  let format=0,items=[],pending=[],shot=null,preview=null,deadline=0,view=0;
  let manual=false,zoom=0,zoomGoal=0,drag=null,angle=0,pitch=initialPitch,pitchGoal=initialPitch,angleGoal=0;
@@ -93,7 +94,21 @@ export function attachLab(){
  function resize(){
   width=viewport.clientWidth;height=viewport.clientHeight;
   if(width<2||height<2)return;
-  const dpr=Math.min(Math.max(1.32,devicePixelRatio),1.98,Math.sqrt((matchMedia("(pointer:coarse)").matches?880000:1440000)/(width*height)));
+  // Keep the vessel inside the open area between the floating controls.
+  studioLayout=matchMedia('(min-width:961px)').matches&&!viewport.closest('.expanded');
+  const gap=clamp(width*.026,21,52);
+  hasSheet=!studioLayout&&!viewport.closest('.expanded');
+  const reserve=hasSheet&&height<600?(el('metrics').offsetHeight&&el('selection').hidden===false?98:62):0;
+  freeHeight=Math.max(.56,1.-(reserve+(reserve?50:0))/height);
+  offsetY=reserve?(reserve-50)*.5:0;
+  let left=0,right=0;
+  if(studioLayout){
+    left=el('metrics').offsetWidth+gap*1.6;
+    right=document.querySelector('main').offsetWidth+gap*1.6;
+  }
+  offsetX=(right-left)*.5;
+  usableRatio=Math.max(.31,(width-left-right)/height);
+  const dpr=Math.min(Math.max(1.32,devicePixelRatio),1.98,Math.sqrt((compact?940000:1510000)/(width*height)));
   renderer.setPixelRatio(dpr);renderer.setSize(width,height,false);
   renderer.getDrawingBufferSize(uniforms.pixels.value);room.resize();
   camera.aspect=width/height;request(.04)
@@ -177,28 +192,36 @@ export function attachLab(){
    zoom+=((manual?zoomGoal:Math.max(view*.98,dive*.95))-zoom)*u;
    pitch+=((manual?pitchGoal:surveying?.247:initialPitch+zoom*(kg?1.153:.749)-inspect*.071)-pitch)*u;
    angle+=(angleGoal-angle)*u;
+   // Snap sub-pixel tails to their resting values so static room passes can be reused.
+   if(Math.abs(angle-angleGoal)<.000045)angle=angleGoal;
+   if(Math.abs(pitch-pitchGoal)<.000046&&manual)pitch=pitchGoal;
+   const restingPitch=surveying?.247:initialPitch+zoom*(kg?1.153:.749)-inspect*.071;
+   if(!manual&&Math.abs(pitch-restingPitch)<.000045)pitch=restingPitch;
+   if(Math.abs(zoom)<.00004&&!dive&&zoomGoal===0)zoom=0;
+   if(Math.abs(pan-(parallax?panTo:0))<.00006)pan=parallax?panTo:0;
+   if(Math.abs(tilt-(parallax?tiltTo:0))<.00006)tilt=parallax?tiltTo:0;
    const lift=pitch+tilt;
    uniforms.lens.value=lift;
    uniforms.orbit.value=angle;
    uniforms.closeView.value=zoom;
    uniforms.printStrength.value+=((showPrint?1:0)-uniforms.printStrength.value)*u;
    const ratio=width/height;
-   const phone=matchMedia('(max-width:760px)').matches&&!viewport.closest('.expanded');
-   const small=phone&&ratio>1.;
+   const phone=hasSheet;
+   const small=phone&&height<600;
    const tall=1-smooth(.33,.698,ratio);
-   const macroSpan=Math.max(small?3.99:4.92,(3.82-.39*tall)/ratio);
-   const fullSpan=kg?Math.max((small?7.68:10.08)-inspect*(small?.85:1.38),4.21/ratio):Math.max(small?4.62:5.96,(4.68-.56*tall)/ratio);
+   const macroSpan=Math.max(small?4.16/freeHeight:5.09,(3.66-.18*tall)/usableRatio);
+   const fullSpan=kg?Math.max((small?Math.max(8.28,6.12/freeHeight):8.52)-inspect*(small?.14:.62),3.95/usableRatio):Math.max(small?4.65/freeHeight:5.49,4.27/usableRatio);
    const frame=fullSpan+(macroSpan-fullSpan)*zoom;
    const span=frame+(Math.max(small?21.44:24.83,31.76/Math.max(.653,ratio))-frame)*wide;
    const near=(kg?19.96-4.26*zoom:14.75+zoom)+3*tall;
    const dist=near+(29.2+3.3*tall-near)*wide;
    const a=angle+.112*zoom+.027*inspect+pan*(1.+wide);
-   const base=kg?(small?-.89-.20*inspect:-1.16-.156*inspect):(small?1.434:1.084);
+   const base=kg?(small?-1.31-.08*inspect:-1.26-.09*inspect):(small?1.434:1.084);
    const targetY=base+((small?1.26:.91)-base)*(1.-(1.-zoom)**(kg?1.54:1))-(kg?.42:0)*zoom;
    focus.set(0,targetY+wide*((kg?-2.8:1.04)-targetY),0);
    camera.position.set(Math.sin(a)*Math.cos(lift)*dist,Math.sin(lift)*dist,Math.cos(a)*Math.cos(lift)*dist).add(focus);
    camera.fov=Math.atan(span/(2*dist))*360/Math.PI;
-   camera.setViewOffset(width,height,-.039*width*(1.-zoom)*(kg?1:0)*(1.-wide),0,width,height);
+   camera.setViewOffset(width,height,offsetX,offsetY,width,height);
    camera.lookAt(focus);camera.updateProjectionMatrix();camera.updateMatrixWorld();
  }
  function moveDrop(dt){
@@ -206,7 +229,7 @@ export function attachLab(){
    const x=S?S.x:preview;
    const type=x?mode(x):0;
    const level=uniforms.fill.value+.026+.104*uniforms.surface.value.x;
-   const top=kg?2.59:2.948;
+   const top=kg?2.225:2.948;
    const pull=type===1?.815:.66;
    const exit=sampling>=0?1.-smooth(4.6,5.53,now-sampling):S?smooth(pull,pull+.65,t)*(1-smooth(kg?4.37:3.47,kg?5.51:4.88,t)):0;
    const retreat=Math.max(smooth(.0,.6,wide),exit,smooth(kg?.71:.46,.94,zoom),smooth(kg?1.12:.8,kg?1.28:1.17,pitch));
@@ -216,7 +239,7 @@ export function attachLab(){
    const fall=clamp((t-.203)/.557);
    const hit=smooth(.724,.85,t);
    const displaying=S&&t<1.5;
-   const radius=type===1?.099:.113;
+   const radius=type===1?.09:.098;
    const dropMode=type!==2;
    model.barrel.visible=dropMode;model.powderTube.visible=!dropMode;
    if(!dropMode){
@@ -245,9 +268,9 @@ export function attachLab(){
    const point=temp.set(nozzle.x,nozzle.y-(dropMode?.148:0),nozzle.z).project(camera);
    const labelX=(point.x*.5+.5)*width+Math.min(41,width*.067);
    const labelY=(.5-point.y*.5)*height;
-   pointer.style.maxWidth=Math.max(0,width-labelX-15)+'px';
+   pointer.style.maxWidth=Math.max(0,width-labelX-15-(studioLayout?(width-usableRatio*height)*.5+offsetX:0))+'px';
    pointer.style.transform='translate3d('+labelX.toFixed(1)+'px,'+labelY.toFixed(1)+'px,0) translateY(-50%)';
-   pointer.style.opacity=(comparing||wide>.01||labelY<(width<761?34:56)||labelY>height*.55||zoom>.085||S&&t>.24&&t<(kg?5.4:4.7)||Math.abs(angle)>.52||manual&&pitch>.68)?0:1;
+   pointer.style.opacity=(parseFloat(pointer.style.maxWidth)<143||comparing||wide>.01||labelY<(width<761?34:56)||labelY>height*.55||zoom>.085||S&&t>.24&&t<(kg?5.4:4.7)||Math.abs(angle)>.52||manual&&pitch>.68)?0:1;
    if(S&&!S.struck&&age>=0){
       ripple.hit(at,type,uniforms.surface.value.x);
       S.struck=true;mixAge=0;mixKind=S.kind;uniforms.tracer.value.copy(pigment);
@@ -277,7 +300,7 @@ export function attachLab(){
    bubbles+=(target.bubbles-bubbles)*u;
    if(mixAge<4.77||sampling>=0)ripple.step(dt,uniforms.surface.value.x);
    if(mixAge<4.77){
-     let steps=Math.max(1,Math.ceil(dt*32));
+     let steps=Math.max(1,Math.ceil(dt*27.5));
      for(let i=0;i<steps;i++){
        field.tick(dt/steps,simTime,mixAge,at,uniforms.tracer.value,mixKind,uniforms.surface.value.x);
        simTime+=dt/steps;mixAge+=dt/steps;
@@ -326,7 +349,7 @@ export function attachLab(){
      return
    }
    if(drag.id!==e.pointerId)return;startManual();
-   angleGoal=drag.a-(e.clientX-drag.x)*5/width;
+   angleGoal=drag.a-(e.clientX-drag.x)*5/Math.min(width,height*1.08);
    pitchGoal=clamp(drag.b+(e.clientY-drag.y)*1.98/height,surveying?-.012:.1,1.43);request(.55)
  });
  canvas.addEventListener('pointerleave',()=>{panTo=tiltTo=0;if(!drag&&!quiet)request(.96)});

@@ -38,7 +38,7 @@ export function makeModel(uniforms){
  const draw=(geo,material,parent=scene,order=0)=>{
    const m=new T.Mesh(geo,material);m.renderOrder=order;parent.add(m);return m
  };
- const plane=draw(new T.PlaneGeometry(2,2),mat.ground,scene,-100);plane.frustumCulled=false;
+ const plane=draw(new T.PlaneGeometry(2,2),mat.ground,scene,100);plane.frustumCulled=false;
  const instrument=new T.Group();scene.add(instrument);instrument.visible=false;
  const blade=draw(new T.SphereGeometry(1,56,28),mat.tool,instrument,3);
  blade.scale.set(.118,.409,.211);blade.position.y=.295;
@@ -46,15 +46,20 @@ export function makeModel(uniforms){
  instrument.rotation.x=-.19;instrument.rotation.z=-.49;
  // 1 kg packaging variant. Scale is relative to the visualised mouth, not a CAD dimension.
  const pack=new T.Group();scene.add(pack);pack.add(inclusions(uniforms,noiseGenerator()));
- const jar=draw(lathe([[.005,-3.836],[1.04,-3.836],[1.347,-3.851],[1.416,-3.887],[1.467,-3.885],[1.519,-3.856],[1.551,-3.798],[1.56,-3.71],[1.56,-3.22],[1.56,-1.7],[1.56,.64],[1.56,1.036],[1.555,1.121],[1.536,1.176],[1.475,1.213],[1.468,1.248],[1.468,1.395],[1.468,1.541],[1.473,1.604],[1.474,1.645],[1.469,1.655],[1.455,1.661],[1.429,1.661],[1.418,1.648],[1.416,1.617],[1.416,1.46],[1.416,1.18],[1.416,.76],[1.416,-1.98],[1.416,-3.527],[1.412,-3.611],[1.388,-3.657],[1.316,-3.681],[.01,-3.681]],192),mat.polymer,pack,4);
+ // One continuous thin PET wall. The meniscus meets it just under the shoulder.
+ const jar=draw(lathe([[.005,-3.853],[1.21,-3.853],[1.406,-3.876],[1.477,-3.886],
+   [1.525,-3.86],[1.555,-3.815],[1.56,-3.75],[1.56,-3.08],[1.56,.74],[1.56,1.055],
+   [1.553,1.124],[1.528,1.168],[1.48,1.2],[1.465,1.24],[1.465,1.40],[1.466,1.605],
+   [1.47,1.644],[1.462,1.657],[1.449,1.659],[1.44,1.646],[1.44,1.596],
+   [1.44,1.278],[1.442,1.231],[1.448,1.205],[1.481,1.176],[1.52,1.146],[1.535,1.091],[1.536,1.015]],192),mat.polymer,pack,4);
  jar.name='Цитомед · 1 кг';
  class Helix extends T.Curve {
    getPoint(t,out=new T.Vector3()){
      const a=two*2.15*t-.82;
-     return out.set(1.465*Math.sin(a),1.261+.327*t,1.465*Math.cos(a));
+     return out.set(1.469*Math.sin(a),1.268+.324*t,1.469*Math.cos(a));
    }
  }
- const screw=draw(new T.TubeGeometry(new Helix(),372,.023,12,false),mat.polymer,pack,5);
+ const screw=draw(new T.TubeGeometry(new Helix(),320,.0145,9,false),mat.polymer,pack,5);
  screw.name='Резьба';
  const clearVessel=new T.Group();scene.add(clearVessel);
  const glass=draw(lathe([[.005,.046],[1.215,.046],[1.45,.027],[1.52,.012],[1.58,.013],[1.625,.038],[1.658,.096],[1.67,.164],[1.67,.255],[1.67,.52],[1.67,1.03],[1.67,1.213],[1.663,1.261],[1.64,1.301],[1.611,1.32],[1.555,1.335],[1.536,1.357],[1.533,1.406],[1.533,1.516],[1.54,1.594],[1.546,1.622],[1.542,1.644],[1.519,1.658],[1.457,1.659],[1.432,1.653],[1.42,1.636],[1.418,1.579],[1.418,1.369],[1.418,.64],[1.418,.471],[1.402,.373],[1.353,.304],[1.283,.266],[1.189,.251],[.01,.248]],184),mat.glass,clearVessel,4);

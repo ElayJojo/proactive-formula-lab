@@ -40,15 +40,17 @@ function updateTexture(){
  const clean=texture(fmt(),[]),current=baseOnly?clean:texture(fmt(),chosen());
  const root=el('readout');
  if(!root.children.length){
-   root.innerHTML=dimensions.map(k=>'<div class="indicator"><span>'+k+'</span><div class="scale"><i></i><b></b></div></div>').join('');
+   root.innerHTML=dimensions.map(k=>'<div class="indicator"><span>'+k+'</span><small></small><div class="scale"><i></i><b></b></div></div>').join('');
  }
  Array.from(root.children).forEach((item,i)=>{
    item.style.setProperty('--value',current.levels[i].toFixed(3));
    item.style.setProperty('--baseline',(clean.levels[i]*100).toFixed(2)+'%');
    const value=current.levels[i]<.33?'низкая':current.levels[i]>.66?'высокая':'средняя';
+   item.querySelector('small').textContent=value;
    item.setAttribute('aria-label',dimensions[i]+' — '+value);
    item.title=dimensions[i]+' — '+value+'. Отметка показывает исходную основу. Параметры условны.'
  });
+ el('textureName').textContent=nameOfTexture(current);
  root.classList.toggle('changed',!!selected.size&&!baseOnly);
  el('compare').hidden=!selected.size;
  el('compare').setAttribute('aria-pressed',String(baseOnly));
@@ -86,6 +88,7 @@ function updateButtons(){
     return '<div class="component">'+bead(x)+'<button class="part" data-about="'+x.id+'"><strong>'+x.title+'</strong><small>'+x.inci+' · '+catalog.groups[x.group]+(x.demo?' · пример':'')+'</small>'+(checked?'<em>Проверит технолог</em>':'')+'</button><button type="button" class="token" data-id="'+x.id+'" aria-label="Убрать '+x.title+'">'+svg('close')+'</button></div>'
   }).join('');
   el('count').textContent=selected.size;
+  el('showSet').classList.toggle('has-items',selected.size>0);
   el('showSet').setAttribute('aria-label','Состав · '+selected.size+(check(selected).review.length?' · требуется проверка':''));
   el('find').setAttribute('aria-label','Найти по названию или INCI');
   el('summary-actions').hidden=el('effectSummary').hidden=!selected.size;
@@ -131,9 +134,7 @@ function displaySet(show){
  el('group').disabled=show;
  document.querySelector('.controls').classList.toggle('briefMode',show);
  updateButtons();
- const y=el('switcher').getBoundingClientRect().top;
- const limit=matchMedia('(max-width:760px)').matches?document.querySelector('.stage').getBoundingClientRect().bottom:0;
- if(y<limit+3)window.scrollBy(0,y-limit-4)
+ el('list').scrollTop=el('basket').scrollTop=0;
 }
 el('showSet').onclick=()=>displaySet(true);
 el('browse').onclick=el('addMore').onclick=()=>displaySet(false);
@@ -178,6 +179,10 @@ function fillGoals(){
  catalog.goals.forEach((g,i)=>addOpt(goal,g,i));
 }
 addOpt(group,'Все компоненты',-1);
+const smallScreen=matchMedia('(max-width:370px)');
+function shortenGroup(){ group.options[0].textContent=smallScreen.matches?'Все':'Все компоненты' }
+smallScreen.addEventListener('change',shortenGroup);
+shortenGroup();
 catalog.groups.forEach((s,i)=>addOpt(group,s,i));
 addOpt(group,'С ограничениями',-2);
 group.onchange=()=>{expanded=false;query.value='';list()};
@@ -229,13 +234,23 @@ function about(x){
  };
  if(block)el('keep').onclick=()=>info.close()
 }
-el('how').onclick=()=>{
+el('mobileHelp').onclick=el('how').onclick=()=>{
  showInfo('<h2>Как это работает</h2><p><strong>Выберите основу и компоненты.</strong> Ищите по русскому названию или INCI. Во вкладке «Состав» можно удалить компонент и скопировать список.</p><p><strong>Сравните текстуру.</strong> В режиме «1 кг» видно, как компонент расходится по всему объёму. Кнопка с глазом скрывает печать. Нажмите «Обзор» и потяните за сцену, чтобы оглядеться в лаборатории. Кнопка «К банке» возвращает крупный план. Выберите «Чаша», чтобы увидеть тот же состав в низкой банке. Поверните ёмкость, нажмите «Проба текстуры» и посмотрите, как выравнивается след. Кнопки «До» и «После» показывают основу и смесь. Отметка на каждой шкале соответствует исходной основе.</p><p>Густота, прозрачность, кремовость и вид компонента в сцене условны. Реальные свойства зависят от сырья и технологии.</p><p><strong>Проверьте сочетания.</strong> Замок означает запрет, предупреждение — обязательную консультацию. Отсутствие правила не подтверждает совместимость.</p><p class="fineprint">Это демо. Используйте вымышленные контакты. Письма не отправляются.</p>')
 };
 info.querySelector('.dismiss').onclick=()=>info.close();
 info.onclick=e=>{if(e.target===info){const r=info.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)info.close()}};
+const fold=el('fold');
+function hidePanel(hide){
+ document.body.classList.toggle('folded',hide);
+ fold.setAttribute('aria-expanded',String(!hide));
+ fold.setAttribute('aria-label',hide?'Открыть панель':'Свернуть панель');
+ window.scrollTo(0,0);
+}
+fold.onclick=()=>hidePanel(!document.body.classList.contains('folded'));
+matchMedia('(max-width:960px)').addEventListener('change',()=>hidePanel(false));
 function zoom(){
  fixed=!fixed;$('.stage').classList.toggle('expanded',fixed);$('main').inert=fixed;
+ scene.resize();
  el('enlarge').setAttribute('aria-label',fixed?'Свернуть модель':'Увеличить модель');
  el('enlarge').title=el('enlarge').getAttribute('aria-label');el('enlarge').innerHTML=svg(fixed?'close':'zoom');
 }
@@ -267,7 +282,7 @@ function openStep(n,assist=false){
    el('advice').checked=true;el('advice').setCustomValidity('');el('error').textContent='';
  }
  if(n===3){el('previous').disabled=true}
- updateButtons();window.scrollTo(0,0);$('.pane:not([hidden]) h1').focus({preventScroll:true});
+ updateButtons();$('main').scrollTop=0;window.scrollTo(0,0);$('.pane:not([hidden]) h1').focus({preventScroll:true});
 }
 el('previous').onclick=()=>{if(step===2)openStep(1)};el('edit').onclick=()=>openStep(1);
 el('next').onclick=()=>openStep(2);el('assist').onclick=()=>openStep(2,true);

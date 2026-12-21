@@ -155,9 +155,9 @@ void main(){
  c=mix(c,silhouette,.38);
  c-=vec3(.037,.048,.052)*(1.-smoothstep(.0,.154,seam));
  // The flood light and contact shadows stay aligned with the three-dimensional chaise.
- vec2 q=rot(p-vec2(-23.3,-138.7),-.225);
+ vec2 q=rot(p-vec2(-24.6,-138.7),-.412);
  q/=.754;
- float spot=(1.-smoothstep(.76,1.09,length((p+vec2(23.3,138.7))*vec2(.068,.035))));
+ float spot=(1.-smoothstep(.76,1.09,length((p+vec2(24.6,138.7))*vec2(.068,.035))));
  float rug=(1.-smoothstep(.82,1.,abs(q.x+.52)/10.36))*(1.-smoothstep(.82,1.,abs(q.y-.69)/23.85));
  float occlusion=(1.-smoothstep(4.75,9.5,abs(q.x-1.42)))*(1.-smoothstep(12.,20.,abs(q.y+1.39)));
  float contact=0.;

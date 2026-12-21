@@ -12,7 +12,7 @@ button:active:not(:disabled){filter:brightness(.91)}
 :focus-visible{outline:3px solid #5b7ad8;outline-offset:3px}
 svg{display:block;width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .sr{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(100%)}
-.lab{display:grid;grid-template-columns:51.5% 48.5%;min-height:100svh}
+.lab{min-height:100svh}
 .stage{position:sticky;top:0;height:100vh;height:100svh;min-width:0;overflow:hidden;isolation:isolate;background:#d9e3f7;container-type:size}
 .stage-top{position:absolute;top:clamp(25px,4.7vh,65px);left:clamp(28px,3.8vw,64px);right:clamp(25px,3.25vw,58px);display:flex;align-items:center;justify-content:space-between}
 .identity{width:clamp(210px,17vw,328px)}
@@ -96,74 +96,14 @@ dialog::backdrop{background:#0d13395c;backdrop-filter:blur(4px)}
 #explainBody p{font-size:17px}
 #explainBody .text-btn{margin:15px 0 0}
 #explainBody .primary{margin-top:22px;min-height:50px}
-@media(min-width:951px) and (max-height:830px){
- main{padding-block:24px 18px}header{margin-bottom:28px}
- h1{font-size:clamp(40px,3.6vw,51px)}p{margin-top:10px;font-size:17px}
- .controls{margin:23px 0}.controls select{height:57px}
- .row{min-height:65px}.pick{padding-block:9px}.pick small{font-size:15px}.pick .name{font-size:20px}
- footer{padding-top:15px;gap:5px}.primary{min-height:53px}
-}
-@media(min-width:761px) and (max-width:1090px){
- .lab{grid-template-columns:46% 54%}:root{--pad:3.3vw}header{font-size:15px}
- .stage-top{left:6%;right:6%}.identity{width:61%}#pointer i{width:2.7cqw}#pointTitle{font-size:14px}
- .controls select{padding-inline:11px 24px;font-size:16px}.controls label span{left:11px}.controls svg{right:7px}
-}
 @media(max-width:760px){
- :root{--pad:clamp(18px,5.7vw,36px)}.lab{display:block}
- .stage{--height:clamp(242px,37svh,370px);height:var(--height);top:0;z-index:3;position:sticky}
- .stage-top{top:18px;left:var(--pad);right:var(--pad)}
- .identity{width:clamp(156px,39vw,202px)}#enlarge{width:36px;height:36px}#enlarge svg{width:17px;height:17px}
  #pointer{font-size:clamp(12px,2.8cqw,15px);left:0}#pointer i{width:4cqw;margin-right:2cqw}#pointSub{display:none}
- .stage.expanded{height:100svh;top:0}
- main{justify-content:flex-start;min-height:0;padding:17px var(--pad) 14px;position:relative;max-width:600px}
- header{height:32px;margin-bottom:20px;font-size:14px}
  #how{font-size:14px;gap:4px}nav{gap:8px}nav i{width:20px}.step{gap:5px}.step b{width:22px;height:22px;font-size:14px}
  h1{font-size:clamp(32px,8.8vw,43px)}p{margin-top:8px;font-size:16px;line-height:1.32}
- .controls{margin:20px 0;gap:9px}.controls select{font-size:16px;height:56px;padding:23px 24px 7px 11px;border-radius:11px}.controls svg{right:7px;width:16px}
- .controls label span{font-size:13px;left:11px;top:9px}h2{font-size:20px}
- #count{font-size:14px}.section-name{margin-bottom:1px}.pick .name{font-size:18px}.pick .desc{padding-right:29px}
- .pick small{font-size:14px;margin-top:3px}.toggle{width:34px;height:34px}.detail{right:38px}
- .bead{width:43px}.row{min-height:65px}
- #selection footer{position:sticky;bottom:0;background:linear-gradient(to bottom,#ffffff00 0,white 15px,white);margin:0 -4px;padding:19px 4px max(3px,env(safe-area-inset-bottom));z-index:1;gap:3px}
  .primary{font-size:17px;min-height:49px}.checks{gap:13px;font-size:15px}.fields{grid-template-columns:1fr}.wide{grid-column:1}.demo{font-size:14px}
  #request .intro{margin-bottom:10px}#request footer{padding-top:18px}
- .lab:has(#selection[hidden]) .stage:not(.expanded){position:relative;top:0;height:235px}
- button,input,select,textarea{scroll-margin:185px 0 105px}
 }
-@media(max-width:380px){#how{font-size:0;gap:0;width:40px}#how svg{width:21px;height:21px}.pick{gap:9px}.pick small{font-size:13px}.bead{width:39px}.controls select{font-size:15px}.stage-top{top:11px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}@media(min-width:761px) and (max-height:940px){
- main{padding-block:3.1svh 1.6svh}header{margin-bottom:4svh}
-}
-@media(min-width:761px) and (max-height:770px){
- main{padding-block:2.1svh 1.1svh}header{margin-bottom:2.75svh}
- .controls{margin-block:2.5svh}
- .row{min-height:62px}.pick{padding-block:7px}
-}
-@media (min-width:761px) and (max-aspect-ratio: 11/10){
- .stage:not(.expanded){background:#b4c3df}
- .stage:not(.expanded) #pointer{left:0}
- .stage:not(.expanded) #pointer i{width:3cqw;flex-shrink:0}
- .stage:not(.expanded) #pointTitle{max-width:35cqw}
- .stage:not(.expanded) #pointSub{display:none}
-}
-@media (min-width:761px) and (max-aspect-ratio: 4/5){
- .stage:not(.expanded){background:linear-gradient(180deg,#bdcbe2,#a8b7d1)}
-}
-@media(max-width:760px) and (min-aspect-ratio: 7/10){
- .stage:not(.expanded){position:relative;height:min(60vw,430px)}
-}
-@media(max-width:760px) and (max-height:580px){.stage:not(.expanded){position:relative;height:270px}}
-@media(max-width:760px){
- .lab:has(#selection[hidden]) .stage:not(.expanded){height:max(240px,55vw)}
- main input,main button,main select,main textarea{scroll-margin:40svh 0 110px}
- #selection footer{background:linear-gradient(to bottom,#ffffff00 0,white 16px,white);margin-bottom:-6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
-}
-@media(max-width:430px){
- .stage-top{top:12px}
- .tray{bottom:4px}#clear{font-size:13px;padding:6px 9px}
-}@media(min-width:761px) and (max-aspect-ratio:11/10){
- .stage:not(.expanded) {background:linear-gradient(#b2c1da,#d7dce5)}
-}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:1050px){
  .framed .stage-top{right:60px}.framed #enlarge{display:none}
  .framed main header{padding-right:25px}
@@ -298,202 +238,32 @@ h3{margin:17px 0 0;font-size:18px}
 body:has(dialog[open]){overflow:hidden}
 dialog{max-height:90svh;overscroll-behavior:contain}
 .dismiss{width:44px;height:44px}
-#selection footer{position:sticky;bottom:0;z-index:1;margin-top:auto;padding-top:clamp(15px,2.05svh,30px);background:linear-gradient(to bottom,#ffffff00 0,white 14px,white);gap:3px}
-#assist{min-height:36px}
-@media(min-width:761px) and (max-height:835px){
- main{padding-block:19px 10px}header{margin-bottom:16px}
- .controls{margin-block:15px 8px}.controls select{height:56px}
- .section-name button{height:43px}.row{min-height:60px}.pick{padding-block:7px}
- #selection footer{padding-top:12px}#selection .primary{min-height:51px}
- #readout{bottom:calc(3cqh + 58px);font-size:15px}
- #viewOptions{bottom:2.5cqh}
-}
 @media(max-width:1260px){
  .pick .effect{display:none}.pick .desc{padding-right:36px}
  .pick .notice{padding-right:0}.pick .name{font-size:18px}
  .view-switch button{padding-inline:10px}#probe,#compare{padding-inline:12px}
 }
-@media(max-width:1090px){
- .stage:not(.expanded) #pointSub{display:none}
- #viewOptions{gap:6px}.stage:not(.expanded) .view-switch button{font-size:0;gap:0;min-width:42px}
- .view-switch button svg{width:21px;height:21px}
- .section-name{gap:17px}.section-name button{font-size:17px}
- .stage:not(.expanded) #probe{font-size:14px}
- .stage:not(.expanded) #readout{font-size:14px;width:88%}
- #readout{gap:15px}
-}
-
-@media(max-width:760px){
- :root{--stageHeight:clamp(265px,40svh,395px)}
- .stage:not(.expanded){height:var(--stageHeight);position:sticky;top:0}
- .stage-top{top:12px;left:var(--pad);right:12px}
- .stage:not(.expanded) .identity{width:clamp(125px,35vw,184px)}
- #enlarge{width:44px}
+@media(max-width:960px){
  .stage:not(.expanded):has(#cue:not([hidden])) .identity,.stage:not(.expanded):has(#compareFlag:not([hidden])) .identity{visibility:hidden}
- #cue,#compareFlag{max-width:90%;font-size:14px;font-weight:bold}
- .stage:not(.expanded) :is(#cue,#compareFlag){top:12px;left:16px;max-width:calc(100% - 86px);transform:none;padding:7px 12px;border-radius:20px;text-align:left}
  .stage:not(.expanded) #pointTitle{font-size:13px;max-width:34cqw}
  .stage:not(.expanded) #pointer i{margin-right:6px;width:3.8cqw}
- #viewOptions{bottom:max(7px,env(safe-area-inset-bottom));gap:5px}
- .view-switch{min-height:44px;padding:0 2px}
- #viewOptions .view-switch button{height:44px;min-width:44px;padding:0;gap:0;font-size:0}
- #viewOptions :is(#compare,#probe,#replay){height:44px;min-height:44px;font-size:14px;gap:5px}
- #viewOptions #replay{width:44px}
  #viewOptions #compare{padding:0 12px}
  #viewOptions #probe{padding:0 12px}
- #readout,.stage:not(.expanded) #readout{width:min(90%,420px);bottom:calc(59px + env(safe-area-inset-bottom));gap:15px;font-size:13px}
- #readout .scale{margin-top:5px;height:3px}
- #readout .scale b{height:9px}
- .expanded #viewOptions{bottom:5svh}
- .expanded #readout{bottom:calc(5svh + 60px)}
- main{padding-block:11px 6px}
- header{margin-bottom:13px}#how,.step{min-height:44px}
- h1{font-size:clamp(31px,8.52vw,43px)}
- #selection .intro p{font-size:15px;margin-top:7px}
- .controls{margin-block:14px 5px}
- .section-name{gap:20px}
- .section-name button{font-size:17px}
- .pick{gap:12px;padding:9px 0}
- .row{min-height:65px}
- .bead{width:41px;height:41px}
- .bead svg{width:24px;height:24px}
- .detail{width:44px;height:44px;right:36px}
- .pick small{font-size:14px;margin-top:3px}
  .part{font-size:17px}.part small{font-size:14px}
  .pick .notice{font-size:13px;padding:0}
- #selection footer{padding-top:14px;gap:0;padding-bottom:max(env(safe-area-inset-bottom),4px)}
- #assist{min-height:38px}
- #ruleStatus{font-size:15px}
- #more,#limits{font-size:15px}
- main button,main input,main select,main textarea{scroll-margin:calc(var(--stageHeight) + 10px) 0 105px}
  .lab:has(#selection[hidden]) main :is(button,input,select,textarea){scroll-margin:24px 0 32px}
- .lab:has(#selection[hidden]) .stage:not(.expanded){position:relative;height:min(260px,34svh)}
- .lab:has(#selection[hidden]) .stage:not(.expanded) :is(#readout,#viewOptions,#pointer){display:none}
  dialog{width:100%;margin:auto auto 0;border-radius:24px 24px 0 0;padding:30px var(--pad) max(22px,env(safe-area-inset-bottom));max-width:100%;max-height:87dvh;overflow-y:auto}
  #explainBody h2{font-size:25px;padding-right:42px}
  .source{min-height:44px}
  #explainBody .primary{font-size:16px}
-}
-@media(max-width:420px){
- #viewOptions #probe{padding:0 11px}#viewOptions #compare svg{display:none}
- #viewOptions #compare{min-width:44px;font-size:14px}
- .controls select{font-size:15px}
- #find span{display:none}#find{width:44px;justify-content:flex-end}
- .framed .stage-top{right:60px}
-}
-@media(max-width:376px){
- .stage:not(.expanded) .identity{width:116px}
- .section-name{gap:15px}
- .pick .name{font-size:16px}.bead{width:36px;height:36px}
- .pick small{font-size:13px}
- .controls select{font-size:14px}
- #limits,#more{font-size:14px}#how{width:44px}
- #readout,.stage:not(.expanded) #readout{gap:9px;font-size:12px}
- #viewOptions #probe span{max-width:65px;white-space:normal;line-height:1.04}
- #viewOptions #probe{gap:2px;padding:0 7px}
- #viewOptions #compare{padding-inline:7px}
-}
-@media(max-width:345px){
- .controls select{font-size:13px;padding-left:9px}
- .pick{gap:8px}.pick .desc{padding-right:33px}#limits svg{display:none}
- #viewOptions #probe svg{display:none}
-}
-@media(max-width:760px) and (max-height:650px){
- .stage:not(.expanded){height:242px}
- #selection .intro p{display:none}
- #selection #assist{min-height:32px}
- .stage:not(.expanded) #readout{display:none}
-}
-@media(max-height:500px) and (orientation:landscape){
- .stage:not(.expanded){position:relative;max-height:360px}
- .stage:not(.expanded) #readout{display:none}
- main button,main select{scroll-margin-top:12px}
- #selection footer{position:static}
 }
 @media(prefers-reduced-motion:reduce){.scale i{transition:none}}
 
 #showSet[data-warning=true] #count{background:#ffdfaa;color:#774717}
 #warningSignal{width:18px;height:18px;color:#86551b}
 #readout{z-index:1}
-@media(min-width:1091px) and (min-height:820px){
- #readout{bottom:calc(clamp(18px,3.8cqh,48px) + 60px)}
- .scale{margin-top:8px}
-}
 #explainBody #keep{margin-inline:auto}
 @media(max-width:760px){.pick small{overflow-wrap:anywhere}}
 #viewOptions button:disabled{cursor:default}
 @media (prefers-reduced-motion:reduce){#viewOptions #probe,#viewOptions #replay{display:none}}
-@media(min-width:761px){
- .section-name{position:sticky;top:0;background:white;z-index:2}
- main :is(button,input,select){scroll-margin:55px 0 124px}
- .stage:not(.expanded):has(#world[data-phase="mixing"],#world[data-phase="testing"]) #readout{filter:drop-shadow(0 1px 3px #fff)}
-}
-@media(min-width:761px) and (max-width:1090px){
- .stage:not(.expanded) #compare svg{display:none}
- .stage:not(.expanded) #viewOptions{gap:4px}
- .stage:not(.expanded) #compare{padding:0 10px}
-}
-@media(max-width:760px){
- .stage:not(.expanded){--uiHeight:calc(87px + env(safe-area-inset-bottom));background:#f2f5f9}
- .stage:not(.expanded) #viewport{bottom:var(--uiHeight);height:auto}
- .stage:not(.expanded) #viewport:after{content:"";position:absolute;inset:auto 0 0;height:18px;pointer-events:none;background:linear-gradient(transparent,#f2f5f9)}
- .stage:not(.expanded) #readout{bottom:calc(60px + env(safe-area-inset-bottom))}
- .stage:not(.expanded) .stage-top{top:5px}
- .stage:not(.expanded) #pointTitle{max-width:31cqw;font-size:12px}
- .stage:not(.expanded) :is(#cue,#compareFlag){top:9px;font-size:13px}
- .stage:not(.expanded) .identity{width:min(33cqw,168px)}
- .lab:has(#selection[hidden]) .stage:not(.expanded) #viewport{bottom:0}
- #switcher{position:sticky;top:calc(var(--stageHeight) - 1px);background:white;z-index:2}
- main .pick,main .part,main .detail,main .token,#searchrow input,#ruleFilter,#limits,#more{scroll-margin-top:calc(var(--stageHeight) + 52px)}
- .section-name{gap:clamp(11px,4vw,25px)}
- .stage.expanded .view-switch button{font-size:0;gap:0}
-}
-@media(max-width:760px) and (max-height:650px){
- :root{--stageHeight:242px}
- .stage:not(.expanded){--uiHeight:calc(55px + env(safe-area-inset-bottom))}
-}
-@media(max-height:500px) and (orientation:landscape){
- #switcher{top:0}
- main .pick,main .part,main .detail,main .token,#searchrow input,#ruleFilter,#limits,#more{scroll-margin-top:56px}
-}
-@media(min-width:761px) and (max-height:500px){
- .stage:not(.expanded){position:sticky;height:100dvh;max-height:100dvh}
- .stage-top{top:9px}
- .stage:not(.expanded) #probe span{display:none}
- .stage:not(.expanded) #viewOptions{bottom:8px}
- .stage:not(.expanded) .identity{width:38%}
- .stage:not(.expanded) #pointer{display:none}
-}
-
 #viewOptions #overview{font-size:15px;min-width:50px}
-@container (max-width: 610px){
- #viewOptions #probe span{display:none}
- #viewOptions #probe{width:44px;padding:0}
- #viewOptions #probe svg{display:block}
- #viewOptions .view-switch button{font-size:0;gap:0;min-width:44px;padding:0}
- #viewOptions #compare{padding:0 10px}
- #viewOptions #compare svg{display:none}
- #viewOptions #overview{font-size:14px;min-width:46px}
-}
-@container (max-width: 340px){
- #viewOptions {gap:3px}
- #viewOptions #compare{padding:0 6px}
-}
-
-@media (min-width:761px){
- .over-print ~ #readout::before{
-   content:"";position:absolute;inset:-10px -17px;background:#ffffffed;
-   border-radius:17px;box-shadow:0 3px 20px #26334b0e;z-index:-1;
- }
-}
-@container (min-width: 380px) and (max-width: 610px){
- #viewOptions #glassView{font-size:14px;padding:0 12px}
- #viewOptions #glassView svg{display:none}
- #viewOptions #probe{width:auto;padding-inline:12px}
- #viewOptions #probe span{display:inline;white-space:normal;line-height:1.04;max-width:65px}
- #viewOptions #probe svg{display:none}
-}
-@container (min-width: 611px) and (max-width: 705px){
- #viewOptions #probe{padding-inline:13px}
- #viewOptions .view-switch button{padding-inline:11px}
-}

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {linen} from './linen.js';
 import {furnishings} from './fixtures.js';
 import {Batch,steel,gunmetal,lamp,enamel,wall,cobalt,timber,face,gasket,windowPane} from './factory.js';
 export const floorY=-23.6;
@@ -168,8 +169,9 @@ export function makeHall(mats){
  }
  // Low pools of light, slatted oak chaise with reclined back on a hinge.
  const chair=new Batch();
- chair.group(-23.3,floorY,-138.7,-.225,()=>{
+ chair.group(-24.6,floorY,-138.7,-.412,()=>{
     chair.matrix.scale(new T.Vector3(.754,.745,.754));
+    hall.add(linen(chair.matrix,mats.waterline));
     for(const s of [-1,1]){
        chair.box(timber,s*5.36,4.78,1.02,.92,1.36,33.8,.118,.8);
        for(let z of [14.9,-11.8]){

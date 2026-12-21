@@ -9,7 +9,7 @@ fs.writeFileSync('docs/.nojekyll','');
 const result=await build({entryPoints:['src/app.js'],bundle:true,format:'iife',platform:'browser',minify:true,legalComments:'inline',write:false,loader:{'.glsl':'text','.webp':'dataurl','.wasm':'binary'},target:'es2021'});
 let s=read('src/page.html');
 for(const [token,data] of [
- ['___BRAND___',Buffer.from(brand).toString('base64')],['/*STYLE*/',read('src/style.css')+'\n'+read('src/studio.css')],
+ ['___BRAND___',Buffer.from(brand).toString('base64')],['/*STYLE*/',read('src/style.css')+'\n'+read('src/studio.css')+'\n'+read('src/panels.css')],
  ['___FALLBACK___',b64('src/fallback.webp')], ['__REGULAR__',b64('src/noah-regular.woff2')],['__BOLD__',b64('src/noah-bold.woff2')],
  ['/*APP*/',result.outputFiles[0].text.replaceAll('</script','<\\/script')]
 ])s=s.replace(token,()=>data);

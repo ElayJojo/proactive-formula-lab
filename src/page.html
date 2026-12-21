@@ -44,6 +44,7 @@
       <img class="identity" alt="Цитомед ProActive" src="data:image/svg+xml;base64,___BRAND___">
       <button id="survey" type="button" aria-label="Обзор лаборатории" aria-pressed="false" title="Оглядеться в лаборатории"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v10"/></svg><span>Обзор</span></button>
       <button id="ink" title="Скрыть печать" aria-label="Фирменная печать" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 12c4.8-8.6 15.2-8.6 20 0-4.8 8.6-15.2 8.6-20 0Z"/><circle cx="12" cy="12" r="3"/><path class="no-ink" d="M3 3l18 18"/></svg><span>Печать</span></button>
+      <button id="how" title="Как это работает" aria-label="Как это работает"><svg><use href="#info"/></svg></button>
       <button id="enlarge" aria-label="Увеличить модель" title="Увеличить модель"><svg><use href="#zoom"/></svg></button>
     </div>
     <div id="roomHint" hidden><svg><use href="#orbit"/></svg>Потяните, чтобы осмотреться</div>
@@ -57,9 +58,13 @@
       <button id="probe" aria-label="Проба текстуры" title="Провести шпателем по поверхности"><svg><use href="#tool"/></svg><span>Проба текстуры</span></button>
       <button id="replay" hidden title="Повторить добавление последнего компонента" aria-label="Повторить добавление"><svg><use href="#reset"/></svg></button>
     </div>
-    <div id="compareFlag" hidden>Исходная основа</div><div id="readout" aria-label="Визуальная модель текстуры"></div>
+    <div id="compareFlag" hidden>Исходная основа</div><section id="metrics" aria-label="Свойства смеси">
+      <div class="profile"><svg viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg><strong id="textureName"></strong></div>
+      <div id="readout" aria-label="Визуальная модель текстуры"></div>
+      <div class="modelNote">Свойства показаны условно</div>
+    </section>
     <div id="cue" role="status" hidden></div>
-    
+
   </section>
   <main>
     <header>
@@ -67,16 +72,19 @@
         <button id="previous" class="step" aria-current="step"><b>1</b>Компоненты</button><i></i>
         <span class="step" id="step2"><b>2</b>Заявка</span>
       </nav>
-      <button id="how"><svg><use href="#info"/></svg>Как это работает</button>
+
     </header>
     <div id="selection" class="pane">
       <div class="intro">
         <h1 tabindex="-1">Соберите формулу</h1>
-        <p>Добавляйте компоненты и сравнивайте текстуру. Свойства смеси показаны условно.</p>
+        <p>Выберите основу и добавьте компоненты для вашего продукта.</p>
+        <button id="mobileHelp" type="button" aria-label="Как это работает"><svg><use href="#info"/></svg></button>
+        <button id="fold" aria-controls="library" aria-expanded="true" aria-label="Свернуть панель"><svg><use href="#down"/></svg></button>
       </div>
+      <section id="library" aria-label="Конструктор формулы">
       <div class="controls">
-        <label><span>Основа</span><select id="format" aria-label="Продукт"></select><svg><use href="#down"/></svg></label>
-        <label><span>Группа</span><select id="group" aria-label="Группа компонентов"></select><svg><use href="#down"/></svg></label>
+        <label class="base-control"><svg class="base-symbol" viewBox="0 0 28 28"><path d="M4 13c4-3 6-3 10 0s6 3 10 0M4 18c4-3 6-3 10 0s6 3 10 0M4 8c4-3 6-3 10 0s6 3 10 0"/></svg><span>Основа</span><select id="format" aria-label="Продукт"></select><svg><use href="#down"/></svg></label>
+        <label class="group-control"><span>Группа</span><select id="group" aria-label="Группа компонентов"></select><svg><use href="#down"/></svg></label>
       </div>
       <div class="section-name" id="switcher">
         <button id="browse" aria-controls="catalogue" aria-pressed="true">Компоненты</button>
@@ -96,6 +104,7 @@
         <button id="addMore" class="text-btn"><svg><use href="#plus"/></svg>Добавить компонент</button>
       </div>
       <button id="ruleStatus" hidden type="button" aria-haspopup="dialog"></button>
+      </section>
       <footer>
         <button type="button" class="primary" id="next"><span>Перейти к заявке</span><svg><use href="#arrow"/></svg></button>
         <button type="button" id="assist" class="text-btn">Нужна помощь с подбором</button>

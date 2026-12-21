@@ -45,7 +45,7 @@ export function makeStage(renderer,model,uniforms,compact){
     const k=Math.min(1,Math.sqrt((compact?410000:810000)/(w*h)));
     const W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));
     roomImage.setSize(W,H);floorImage.setSize(Math.ceil(.47*W),Math.ceil(.47*H));
-    reflection.setSize(Math.ceil(.595*W),Math.ceil(.595*H));
+    reflection.setSize(Math.ceil(.72*W),Math.ceil(.72*H));
     mats.size.value.set(W,H);
     dirty=true
  }

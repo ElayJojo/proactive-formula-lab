@@ -16,7 +16,7 @@ vec3 microBubbles(vec2 p,float weight){
  return show*vec3(body*(light*.89-.053)-.191*g((d-.77)/.216))*(.34+.72*weight);
 }
 vec3 solution(vec3 p,vec3 N,vec3 V,float cream,float clear){
- float bottom=kilogram?-3.675:.245;
+ float bottom=kilogram?-3.793:.245;
  float H=fill-bottom;
  float h=sat((p.y-bottom)/H);
  float facing=sat(dot(V,N));
@@ -32,8 +32,9 @@ vec3 solution(vec3 p,vec3 N,vec3 V,float cream,float clear){
  // Opposite wall and the dim transmission band across the centre.
  vec2 through=vec2(.5-side*.226,.238+.569*h+.029*cos(6.*side+.63));
  vec3 room=environment(through,4.35);
- float gain=.73+.19*facing+.051*h+.046*cos(6.26*side+.58*h);
- vec3 tint=mix(vec3(.864,.933,.999),vec3(.997,.975,.949),cream);
+ float gain=.686+.228*facing+.058*h+.045*cos(4.28*side+.89*h);
+ gain+=.063*g((side+.53)/.41)-.055*side;
+ vec3 tint=mix(vec3(.929,.963,.999),vec3(1.,.992,.964),cream);
  vec3 milk=tint*gain;
  milk+=.026*g((side+.3)/.19)-.079*g((h-.98)/.047);
  milk+=vec3(.064,.037,.003)*g((side+.79)/.195)*g((h-.32)/.43);
@@ -42,7 +43,7 @@ vec3 solution(vec3 p,vec3 N,vec3 V,float cream,float clear){
  ice-=vec3(.125,.127,.144)*g((abs(side)-.89)/.083);
  ice+=vec3(.13,.163,.208)*g((abs(side)-.956)/.052);
  ice-=vec3(.032,.014,.006)*path;
- float transparency=smoothstep(.015,.992,clear)*.83+.061;
+ float transparency=smoothstep(.085,.975,clear)*.943+.009;
  float seeThrough=mix(transparency,.977-.078*cream,agitated);
  vec3 col=mix(milk,ice,seeThrough);
  col+=.014*g((h-.53)/.23);
@@ -56,7 +57,8 @@ vec3 solution(vec3 p,vec3 N,vec3 V,float cream,float clear){
       if(float(i)>=rayCount)break;
       float z=ds*(float(i)+jitter);
       vec3 q=p+refracted*z;
-      vec3 point=vec3(q.x/1.416,(q.y-bottom)/H,q.z/1.416);
+      float ext=kilogram?1.544:1.416;
+      vec3 point=vec3(q.x/ext,(q.y-bottom)/H,q.z/ext);
       vec3 uvw=point*vec3(.092,.205,.092)+vec3(.052*time,.034*time,-.025*time);
       vec3 n=texture(eddies,uvw).xyz-.5;
       vec3 high=texture(eddies,uvw*2.88+.113*n).rgb-.5;
@@ -84,16 +86,16 @@ vec3 solution(vec3 p,vec3 N,vec3 V,float cream,float clear){
  col+=microBubbles(bubbleUV*4.68,bubbles);
  col+=microBubbles(bubbleUV*8.15+vec2(.41,-.27),bubbles)*.52;
  float edge=smoothstep(.72,.99,abs(side));
- col*=1.-edge*.154;
- col+=vec3(.158,.228,.268)*g((abs(side)-.963)/.022);
+ col*=1.-edge*.088;
+ col+=vec3(.043,.061,.084)*g((abs(side)-.987)/.021);
  float top=fill-p.y;
  col-=vec3(.102,.115,.124)*g((top-.009)/.031);
- col+=vec3(.168,.186,.193)*g((top-.061)/.016);
+ col+=vec3(.058,.079,.084)*g((top-.04)/.015);
  col-=vec3(.052,.073,.072)*g((top-.133)/.075);
  float base=p.y-bottom;
  col+=.048*g((base-.212)/.124);
- col+=vec3(.251,.279,.3)*g((base-.053)/.051);
- col-=.141*g(base/.043);
+ col+=vec3(.048,.061,.078)*g((base-.023)/.039);
+ col-=.129*g(base/.068);
  return col;
 }
 `;

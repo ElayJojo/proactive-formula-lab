@@ -114,32 +114,35 @@ void main(){
  tex=uv;
  vec2 p=position.xz;float eps=.009;
  wp=vec3(p.x,shape(p),p.y);
+ if(kilogram) wp.xz*=1.087;
  wn=normalize(vec3(shape(p-vec2(eps,0))-shape(p+vec2(eps,0)),2.*eps,shape(p-vec2(0,eps))-shape(p+vec2(0,eps))));
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }`;
 const sideVertex=common+`
 uniform bool kilogram;
 void main(){
- float floorY=kilogram?-3.675:.245;
- wp=vec3(position.x,position.y*(fill+(kilogram?.012:.038)-floorY)+floorY,position.z);
+ float floorY=kilogram?-3.793:.245;
+ wp=vec3(position.x,position.y*(fill+(kilogram?.014:.038)-floorY)+floorY,position.z);
+ if(kilogram) wp.xz*=1.087;
  wn=normal;tex=uv;
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }`;
 const liquid=atlas+backdrop+volume+`
 uniform float crown;
 float waterMark(vec3 p){
- float bottom=kilogram?-3.675:.245;
+ float bottom=kilogram?-3.793:.245;
  float h=clamp((p.y-bottom)/(fill-bottom),0.,1.);
- return readField(field,vec3(p.x/1.416,h,p.z/1.416)).a;
+ float R=kilogram?1.544:1.416;
+ return readField(field,vec3(p.x/R,h,p.z/R)).a;
 }
 // Refract a view ray into the vessel, then intersect the inner wall or the floor.
 vec3 throughGel(vec3 p,vec3 v,vec3 n,float clear){
  vec3 ray=refract(-v,n,.738);
  float A=max(.0001,dot(ray.xz,ray.xz));
  float B=dot(ray.xz,p.xz);
- float C=dot(p.xz,p.xz)-2.019;
+ float C=dot(p.xz,p.xz)-(kilogram?2.387:2.019);
  float wall=(-B+sqrt(max(.0,B*B-A*C)))/A;
- float floorHit=(p.y-.265)/max(.001,-ray.y);
+ float floorHit=(p.y-(kilogram?-3.79:.265))/max(.001,-ray.y);
  float len=max(.01,min(wall,floorHit));
  vec3 hit=p+len*ray;
  float r=length(hit.xz);
@@ -148,7 +151,8 @@ vec3 throughGel(vec3 p,vec3 v,vec3 n,float clear){
  float baseLight=.81-.132*smoothstep(-1.,1.,hit.z)+.058*sin(hit.x*2.7+hit.z)-.23*g((r-1.29)/.092);
  baseLight+=.21*g((r-1.38)/.035)+.18*g((r-1.14)/.06);
  vec3 floorCol=vec3(.939,.978,1.)*baseLight;
- float y=clamp((hit.y-.26)/(fill-.26),0.,1.);
+ float floorY=kilogram?-3.79:.26;
+ float y=clamp((hit.y-floorY)/(fill-floorY),0.,1.);
  vec3 exitLight=studio(vec3(sin(2.*a),-.53+.39*y,cos(2.*a)),.11);
  vec3 side=vec3(.60,.66,.733)+.18*exitLight+.19*g((y-.06)/.061)-.128*g((y-.16)/.079);
  side+=.05*cos(a*3.+1.2)+.04*sin(8.*y+3.*a);
@@ -172,14 +176,14 @@ vec3 microAir(vec3 p,vec3 V,float density){
 }
 void main(){
  vec3 N=normalize(wn),V=normalize(cameraPosition-wp);
- float r=length(wp.xz);
+ float r=length(wp.xz)/(kilogram?1.087:1.);
  float strength=surface.x,milk=surface.y,clear=surface.z;
  float tracer=0.;
  if(crown>.5&&age<4.2){
    float signal=waterMark(wp)*1.95;
    for(int i=1;i<=5;i++){
      vec3 next=wp-V*(.068+clear*.099)*float(i);
-     signal+=waterMark(next)*(.91-float(i)*.127)*step(0.,next.y)*step(length(next.xz),1.42);
+     signal+=waterMark(next)*(.91-float(i)*.127)*step(0.,next.y)*step(length(next.xz),kilogram?1.544:1.42);
    }
    tracer=(1.-exp(-signal*1.35))*(1.-smoothstep(1.15+strength,3.54+.53*strength,age));
  }
@@ -344,11 +348,11 @@ export function buildMaterials(uniforms){
    tool:mat(vtx,tool),
    polymer:mat(vtx,polymer,{},clear),
    top:mat(topVertex,liquid,{crown:1},{side:T.DoubleSide}),
-   body:mat(sideVertex,liquid,{crown:0},{side:T.DoubleSide}),
+   body:mat(sideVertex,liquid,{crown:0},{side:T.FrontSide}),
    glass:mat(vtx,glass,{role:0},clear),
    pipette:mat(vtx,glass,{role:1},clear),
    inside:mat(vtx,glass,{role:2},clear),
-   ground:mat(benchVertex,stage,{},{depthTest:false,depthWrite:false}),
+   ground:mat(benchVertex,stage,{},{depthTest:true,depthWrite:false}),
    drop:mat(vtx,pearl,{strength:1},{transparent:true,depthWrite:true})
  };
 }

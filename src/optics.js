@@ -25,14 +25,15 @@ void main(){
 export const benchFragment=`
 varying vec2 viewUV;
 void main(){
- float lod=clamp(log2(float(textureSize(lab,0).y)/360.)+.13,.42,1.92);
- vec3 c=environment(viewUV,lod*(1.-wide*.72));
+ float lod=clamp(log2(float(textureSize(lab,0).y)/275.)+.26,.5,2.38);
+ vec3 c=environment(viewUV,lod*(1.-wide*.81));
  // Diffusion in the lens, strongest near the overhead practicals.
  vec3 bloom=textureLod(lab,viewUV,3.88).rgb;
  float spot=smoothstep(.426,.715,bloom.b);
  c+=vec3(.176,.241,.314)*spot*spot*(1.-smoothstep(.2,.52,bloom.r-bloom.b));
  c+=.049*max(0.,bloom.g-.31);
- c*=.923+.076*smoothstep(.22,.63,c.b);
+ c*=.81+.158*wide+.048*smoothstep(.22,.63,c.b);
+ c=mix(c,vec3(dot(c,vec3(.24,.64,.12))),.153*(1.-wide));
  c*=1.-.388*smoothstep(.785,1.,viewUV.y)*(1.-.66*smoothstep(.53,.87,c.g));
  c*=1.-.34*dot(viewUV-.5,viewUV-.5);
  gl_FragColor=vec4(c,1.);
@@ -47,37 +48,31 @@ void main(){
  float nv=clamp(dot(N,V),0.,1.);
  float y=wp.y, a=atan(wp.x,wp.z), radius=length(wp.xz);
  vec3 R=reflect(-V,N);
- float fres=.029+.93*pow(1.-nv,4.1);
- vec3 studioLight=studio(R,.039);
- float glint=smoothstep(.974,1.48,studioLight.b);
- float rim=smoothstep(1.105,1.265,y);
- float foot=1.-smoothstep(-3.79,-3.608,y);
- float curl=clamp(abs(N.y)*1.58,0.,1.);
- float bevel=max(rim,foot);
+ // Thin polymer. A broad key, narrow reflected strip and fill from the room.
+ float az=atan(R.x,R.z+.00001);
+ float edge=pow(1.-nv,4.7);
  float outside=smoothstep(1.495,1.54,radius);
- float bands=sin(56.*y+3.*cos(a*2.7)+3.6*N.y);
- float contour=g((nv-.225)/.041)+.86*g((nv-.318)/.02);
- float strip=.55*g((R.x+.861)/.057)*smoothstep(.0,.45,R.z)+.49*g((R.x-.785)/.053)*smoothstep(.1,.61,R.z);
- vec3 c=mix(vec3(.047,.128,.241),vec3(.864,.933,.999),.28+.186*bands+.42*glint);
- c=mix(c,min(studioLight,vec3(1.13)),.55+(.34-.28*glint)*(1.-bevel));
- c+=strip+.13*curl+.165*glint;
- float alpha=fres+.026+(.189+.092*bevel)*glint+.157*strip+.17*bevel+.2*curl;
- c=mix(c,vec3(.046,.115,.218),.79*contour);
- alpha+=.5*contour;
- float black=band(y,-3.819,.008,.024)+band(y,-3.673,.014,.025)+band(y,1.198,.011,.024);
- c=mix(c,vec3(.05,.088,.137),.74*black);
- alpha+=black*.41;
- float line=band(y,-3.762,.009,.014)+band(y,-3.691,.007,.015)+band(y,1.649,.009,.019);
- c+=vec3(.59,.68,.764)*line;
- alpha+=line*.29;
- // Long soft reflections from the two windows.
- float soft=.258*g((nv-.754)/.138)+.135*g((nv-.46)/.06);
- c+=vec3(.196,.276,.34)*soft;
- alpha+=soft*.24;
- float lightbar=g((nv-.858)/.009)+.75*g((nv-.475)/.014);
- alpha+=lightbar*.152*(1.-bevel);
- c+=vec3(.224,.25,.3)*lightbar;
- if(!gl_FrontFacing)alpha*=.55;
+ float thread=smoothstep(1.195,1.265,y);
+ float shoulder=smoothstep(.04,.77,abs(N.y));
+ float foot=1.-smoothstep(-3.82,-3.756,y);
+ float key=band(az,-1.47,.134,.134)*(.77+.21*cos(y*.986+.117));
+ float kicker=band(az,1.872,.037,.06);
+ float wrap=g((az+.84)/.46)*(.63+.3*sin(y*.854));
+ float glint=key+.86*kicker+.37*wrap;
+ vec3 lights=studio(R,.091);
+ vec3 c=mix(vec3(.157,.261,.387),min(lights,vec3(1.)),.69);
+ c=mix(c,vec3(.977,.993,1.),clamp(glint+edge*.44,0.,1.));
+ float alpha=.031+.6*edge+.158*key+.237*kicker+.088*wrap;
+ float topLine=band(y,1.65,.006,.012);
+ float footLine=band(y,-3.827,.005,.024);
+ float roll=smoothstep(.36,1.16,lights.b);
+ c+=vec3(.20,.226,.255)*(topLine+footLine+shoulder*roll);
+ alpha+=.082*thread+.124*foot+(.174+.21*roll)*shoulder+.2*topLine+.16*footLine;
+ // A darker contact at the shoulder and base gives the shell one clean outline.
+ float seam=.31*band(y,1.19,.004,.012)+.36*band(y,-3.862,.005,.013);
+ c=mix(c,vec3(.06,.107,.166),seam*1.72);
+ alpha+=seam;
+ if(!gl_FrontFacing)alpha*=.42;
  alpha=clamp(alpha,0.,1.);
  vec2 uv=vec2((a+2.74)/3.80,(y+3.705)/4.795);
  vec3 ink=texture2D(artwork,clamp(uv,vec2(.0001),vec2(.9999))).rgb;
