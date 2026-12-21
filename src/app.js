@@ -235,7 +235,29 @@ function about(x){
  if(block)el('keep').onclick=()=>info.close()
 }
 el('mobileHelp').onclick=el('how').onclick=()=>{
- showInfo('<h2>Как это работает</h2><p><strong>Выберите основу и компоненты.</strong> Ищите по русскому названию или INCI. Во вкладке «Состав» можно удалить компонент и скопировать список.</p><p><strong>Сравните текстуру.</strong> В режиме «1 кг» видно, как компонент расходится по всему объёму. Кнопка с глазом скрывает печать. Нажмите «Обзор» и потяните за сцену, чтобы оглядеться в лаборатории. Кнопка «К банке» возвращает крупный план. Выберите «Чаша», чтобы увидеть тот же состав в низкой банке. Поверните ёмкость, нажмите «Проба текстуры» и посмотрите, как выравнивается след. Кнопки «До» и «После» показывают основу и смесь. Отметка на каждой шкале соответствует исходной основе.</p><p>Густота, прозрачность, кремовость и вид компонента в сцене условны. Реальные свойства зависят от сырья и технологии.</p><p><strong>Проверьте сочетания.</strong> Замок означает запрет, предупреждение — обязательную консультацию. Отсутствие правила не подтверждает совместимость.</p><p class="fineprint">Это демо. Используйте вымышленные контакты. Письма не отправляются.</p>')
+ const config=scene.settings();
+ showInfo(`<h2>Графика и анимация</h2>
+   <div class="renderSettings">
+     <label for="quality">Качество графики</label>
+     <select id="quality">
+       <option value="auto">Авто</option>
+       <option value="detail">3D · высокая детализация</option>
+       <option value="fast">3D · экономный режим</option>
+       <option value="lite">Лёгкий режим без WebGL</option>
+     </select>
+     <output id="currentRenderer" aria-live="polite"></output>
+     <label class="motionRow"><input type="checkbox" id="motion">Показывать анимацию смешивания</label>
+   </div>
+   <p class="fineprint">Авто подстраивает детализацию под скорость устройства. В лёгком режиме доступны смешивание, поворот банки и проба текстуры. Обзор комнаты ограничен.</p>
+   <button id="viewMix" class="primary">Вернуться к подбору</button>
+   <h3>Как это работает</h3>`+'<p><strong>Выберите основу и компоненты.</strong> Ищите по русскому названию или INCI. Во вкладке «Состав» можно удалить компонент и скопировать список.</p><p><strong>Сравните текстуру.</strong> В режиме «1 кг» видно, как компонент расходится по всему объёму. Кнопка с глазом скрывает печать. Нажмите «Обзор» и потяните за сцену, чтобы оглядеться в лаборатории. Кнопка «К банке» возвращает крупный план. Выберите «Чаша», чтобы увидеть тот же состав в низкой банке. Поверните ёмкость, нажмите «Проба текстуры» и посмотрите, как выравнивается след. Кнопки «До» и «После» показывают основу и смесь. Отметка на каждой шкале соответствует исходной основе.</p><p>Густота, прозрачность, кремовость и вид компонента в сцене условны. Реальные свойства зависят от сырья и технологии.</p><p><strong>Проверьте сочетания.</strong> Замок означает запрет, предупреждение — обязательную консультацию. Отсутствие правила не подтверждает совместимость.</p><p class="fineprint">Это демо. Используйте вымышленные контакты. Письма не отправляются.</p>');
+ const selector=el('quality'),motion=el('motion');
+ selector.value=config.quality;motion.checked=config.motion;
+ function status(){el('currentRenderer').textContent=scene.settings().status}
+ status();
+ selector.onchange=()=>{scene.graphics(selector.value);status()};
+ motion.onchange=()=>scene.setMotion(motion.checked);
+ el('viewMix').onclick=()=>info.close()
 };
 info.querySelector('.dismiss').onclick=()=>info.close();
 info.onclick=e=>{if(e.target===info){const r=info.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)info.close()}};
@@ -317,10 +339,11 @@ form.onsubmit=e=>{
 el('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([mail],{type:'message/rfc822'}));a.download='ProActive-demo.eml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)};
 el('restart').onclick=()=>{selected.clear();form.reset();format.value=0;group.value=-1;query.value="";baseOnly=false;scene.change(0,[]);fillGoals();expanded=false;displaySet(false);list();el('searchrow').hidden=true;el('find').setAttribute('aria-expanded','false');el('previous').disabled=false;el('preview').textContent=mail='';openStep(1)};
 fillGoals();scene.change(0,[]);
-const example=new URL(location.href).searchParams.get('example')==='copper';
-if(example)group.value='-2';
+const example=new URL(location.href).searchParams.get('example');
+if(example==='copper')group.value='-2';
 list();
-if(example)flip(find('cu'));
+if(example==='copper')flip(find('cu'));
+if(example==='mix')flip(find('dp2'));
 if(window.top!==window){
  document.body.classList.add('framed');
  window.addEventListener('keydown',e=>{

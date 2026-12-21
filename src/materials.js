@@ -62,15 +62,17 @@ float shape(vec2 p){
  float a=atan(q.y,q.x+.0001);
  // A broad fold of cream. A relaxed liquid approaches a plane.
  float drift=turn*.35;
- float roll=a+3.75*t+.27*sin(4.*t+drift);
+ float roll=a+4.16*t+.34*sin(4.*t+drift)+.1*sin(3.*a+5.25*t);
  float tail=pow(.5+.5*cos(roll),2.)*smoothstep(.04,.44,t);
  float arc=sin(roll*2.+.72*sin(roll)+.45);
  float sculpt=.045*arc+.056*tail+.092*pow(.5+.5*sin(roll+.64),5.);
- float ridge=smoothstep(.03,.44,t)*g((t-.58)/.6)*sculpt;
- float curl=.248*g(t/.306)+.068*g(t/.74)-.104*g(length(q-vec2(.32,.08))/.219);
+ // Asymmetric swept peak with a neighbouring trough, like the end of a spatula stroke.
+ float folded=g((cos(roll+1.12)-.78)/.19);
+ float ridge=smoothstep(.03,.44,t)*g((t-.58)/.71)*(sculpt*1.15+.036*folded);
+ float curl=.286*g(length(q*vec2(1.02,.86))/.339)+.068*g(t/.74)-.117*g(length(q-vec2(.38,.08))/.23);
  float drape=(ridge+curl)*fade+.035*(1.-r*.69);
  float stiffness=pow(u,1.21)*(.72+.92*m);
- if(kilogram)stiffness*=1.-.86*mixing*(1.-closeView);
+ if(kilogram)stiffness*=1.-.45*mixing*(1.-closeView);
  float h=fill+(.014+.035*clear)*exp(-max(0.,1.424-r)*28.)+drape*stiffness;
  h+=.0045*u*fade*(sin(7.*p.x+sin(7.*p.y))+sin(5.*p.y+cos(6.*p.x)));
  if(age>=0.&&age<4.2){
@@ -168,7 +170,7 @@ vec3 microAir(vec3 p,vec3 V,float density){
  float radius=.035+.155*pow(hash(id+1.4),3.);
  vec2 q=(fract(uv)-center)/radius;
  float d=length(q);
- float show=smoothstep(1.12-.69*density,1.25-.69*density,key);
+ float show=(1.-smoothstep(.22,1.,length(fwidth(uv))))*smoothstep(1.12-.69*density,1.25-.69*density,key);
  float outline=g((d-.81)/.216);
  float bright=g(length(q-vec2(-.33,.39))/.27);
  float sparkle=g(length(q-vec2(.41,-.39))/.23);
@@ -189,8 +191,9 @@ void main(){
  }
  vec3 color;
  if(crown>.5){
-   float speck=noise(wp.xz*113.);
-   float satin=noise(wp.xz*53.56+sin(wp.z*17.));
+   float detail=1.-smoothstep(.004,.016,length(fwidth(wp.xz)));
+   float speck=mix(.5,noise(wp.xz*113.),detail);
+   float satin=mix(.5,noise(wp.xz*53.56+sin(wp.z*17.)),.21+.79*detail);
    vec2 fleck=vec2(speck-.5,satin-.5);
    N=normalize(N+vec3(fleck.x,.0,fleck.y)*(.003+milk*.018));
    vec3 L=normalize(vec3(-.65,.83,-.25));
@@ -199,10 +202,12 @@ void main(){
    float fres=.025+.975*pow(1.-nv,4.7);
    float light=sat(dot(N,L));
    float contact=g((r-1.413)/.108);
-   float ambient=.584+.298*light-.151*contact;
+   float ambient=.555+.321*light-.134*contact;
+   ambient+=.053*dot(N,normalize(vec3(.74,.52,.62)));
+   ambient+=.018*milk*g((r-.61)/.41);
    ambient+=.042*sin(1.58*wp.x+.83)-.036*wp.z;
    ambient-=.08*sat(1.-N.y);
-   vec3 warm=mix(vec3(.967,.979,.998),vec3(.998,.987,.966),milk);
+   vec3 warm=mix(vec3(.947,.98,1.),vec3(1.,.992,.972),milk);
    color=warm*ambient;
    color+=vec3(.045,.043,.039)*smoothstep(.0,.11,wp.y-fill);
    float transparency=smoothstep(.08,.98,clear)*(.95-.3*milk);
@@ -217,7 +222,10 @@ void main(){
    float sheen=.043+clear*.063;
    float belt=g((R.y-.645)/(.043+.071*milk));
    color+=max(vec3(0.),reflection-.67)*(.034+fres*.21+sheen*.36);
-   color+=belt*.039;
+   color+=belt*(.03+.032*strength);
+   float strip=g((R.x+.46)/(.047+.096*milk))*g((R.z+.45)/.65);
+   color+=vec3(.116,.127,.148)*strip*(.37+.63*strength);
+   color+=vec3(.022,.016,.009)*milk*g((N.y-.816)/.167);
    vec3 halfVector=normalize(V+vec3(-.54,.48,-.77));
    color+=vec3(.184,.186,.19)*pow(sat(dot(N,halfVector)),mix(320.,88.,milk));
    color+=vec3(.094,.096,.105)*pow(sat(dot(N,normalize(V+vec3(.65,.47,-.65)))),mix(265.,108.,milk));
@@ -236,7 +244,7 @@ void main(){
      float xray=mixing*(1.-closeView);
      vec3 sheet=vec3(.385,.538,.702)+.203*reflection+.16*tracer;
      sheet+=.22*g((r-1.383)/.043);
-     color=mix(color,sheet,.92*xray);
+     color=mix(color,sheet,(.17+.24*clear)*xray);
    }
    color-=.115*g(length(wp.xz-vec2(-.18,.08))/.092)*g((age-.05)/.145);
  }else{

@@ -63,8 +63,9 @@ void main(){
  vec3 c=mix(vec3(.157,.261,.387),min(lights,vec3(1.)),.69);
  c=mix(c,vec3(.977,.993,1.),clamp(glint+edge*.44,0.,1.));
  float alpha=.031+.6*edge+.158*key+.237*kicker+.088*wrap;
- float topLine=band(y,1.65,.006,.012);
- float footLine=band(y,-3.827,.005,.024);
+ float pixel=min(.025,fwidth(y));
+ float topLine=band(y,1.65,.006,.012+pixel)*(.012/(.012+.52*pixel));
+ float footLine=band(y,-3.827,.005,.024+pixel);
  float roll=smoothstep(.36,1.16,lights.b);
  c+=vec3(.20,.226,.255)*(topLine+footLine+shoulder*roll);
  alpha+=.082*thread+.124*foot+(.174+.21*roll)*shoulder+.2*topLine+.16*footLine;
@@ -80,8 +81,8 @@ void main(){
  if(gl_FrontFacing&&uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.&&outside>.8&&inkAlpha>.012) {
     vec3 raw=clamp(1.-(1.-ink)/inkAlpha,0.,1.);
     float logo=step(.552,uv.x)*smoothstep(.705,.72,uv.y)*(1.-smoothstep(.802,.826,uv.y));
-    float opacity=printStrength*(1.-mixing*(.966-.274*logo));
-    float cover=opacity*clamp(inkAlpha*1.25,0.,1.);
+    float opacity=printStrength*(1.-mixing*(.972-.21*logo));
+    float cover=opacity*clamp(inkAlpha*1.13,0.,1.);
     raw=raw*vec3(.97,.925,.943)+.039+.046*glint;
     float combined=cover+alpha*(1.-cover);
     c=(raw*cover+c*alpha*(1.-cover))/max(.001,combined);

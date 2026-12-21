@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {makeLite} from './lite.js';
+import {graphicsOptions,frameBudget,renderLimits,qualities} from './quality.mjs';
 import {makeModel} from './model.js';
 import {texture} from './profile.js';
 import labelArtwork from './label.webp';
@@ -19,33 +21,33 @@ function composition(format,items){
 export function attachLab(){
  const viewport=el('viewport'),canvas=el('world'),pointer=el('pointer'),cue=el('cue');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- // Sample the media preference on initialization and its change event only.
- let quiet=reduced.matches;
+ const options=graphicsOptions(location.search,reduced.matches);
+ let quiet=options.quiet;
  canvas.dataset.phase='idle';
- const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});
- if(!gl) return fallback();
- const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false,antialias:true});
- renderer.setClearColor(0xa6b8dc);renderer.outputColorSpace=T.SRGBColorSpace;
  const camera=new T.PerspectiveCamera(27,1,.1,350);
  const compact=matchMedia('(pointer:coarse)').matches;
  const eddies=makeEddies();
- const field=makeField(renderer,eddies,compact);
+ let budget=frameBudget(compact);
+ let renderer,room,software,usingLite=false,liteReason='',failed=false;
+ const blank={value:null,clear(){}};
+ let field=blank,gpuField;
+ let sizing='',activeTier=0;
 
  const at=new T.Vector2(-.2,.109);
  const ripple=makeSurface();
- canvas.dataset.engine=ripple.active?'wasm':'shader';
+ canvas.dataset.solver=ripple.active?'wasm':'shader';
  const artwork=new T.TextureLoader().load(labelArtwork,()=>request(.1));
- artwork.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ artwork.anisotropy=4;
  const uniforms={lab:{value:null},wide:{value:0},mirrorPass:{value:false},pixels:{value:new T.Vector2(1,1)},lens:{value:0},orbit:{value:0},closeView:{value:0},mixing:{value:0},form:{value:0},
-  rayCount:{value:compact?22:32},eddies:{value:eddies},printStrength:{value:1},artwork:{value:artwork},kilogram:{value:true},displacement:{value:ripple.tex},simulated:{value:ripple.active},field:{value:field.value},surface:{value:composition(0,[]).target},pigment:{value:rgb('#dae3ef')},
+  beforeDose:{value:composition(0,[]).target},signature:{value:0},rayCount:{value:compact?20:28},eddies:{value:eddies},printStrength:{value:1},artwork:{value:artwork},kilogram:{value:true},displacement:{value:ripple.tex},simulated:{value:ripple.active},field:{value:field.value},surface:{value:composition(0,[]).target},pigment:{value:rgb('#dae3ef')},
   tracer:{value:rgb('#dae3ef')},time:{value:0},age:{value:10},stroke:{value:-1},fill:{value:.821},impact:{value:at},turn:{value:0}};
  const model=makeModel(uniforms);
- const room=makeStage(renderer,model,uniforms,compact);
+
  const {scene,dispenser,drop,thread,dust}=model;
- let kg=true,initialPitch=.196;
+ let kg=true,initialPitch=.241;
  canvas.dataset.jar='1kg';
  let studioLayout=false,usableRatio=1,offsetX=0,offsetY=0,hasSheet=false,freeHeight=1;
- let width=1,height=1,now=0,last=null,raf=0,stopped=false,sceneVisible=true;
+ let width=1,height=1,now=0,last=null,raf=0,sceneVisible=true;
  let format=0,items=[],pending=[],shot=null,preview=null,deadline=0,view=0;
  let manual=false,zoom=0,zoomGoal=0,drag=null,angle=0,pitch=initialPitch,pitchGoal=initialPitch,angleGoal=0;
  let recipe=composition(0,[]),bubbles=recipe.bubbles,target=recipe;
@@ -89,7 +91,49 @@ export function attachLab(){
  }
  function request(seconds=0){
   deadline=Math.max(deadline,now+seconds);
-  if(!raf&&!stopped&&sceneVisible&&!document.hidden)raf=requestAnimationFrame(frame)
+  if(!raf&&sceneVisible&&!document.hidden)raf=requestAnimationFrame(frame)
+ }
+ function initGraphics(){
+   if(room)return !failed&&!renderer.getContext().isContextLost();
+   const attrs={alpha:false,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false};
+   const gl=canvas.getContext('webgl2',attrs)||canvas.getContext('webgl2',{alpha:false,antialias:false});
+   if(!gl)return false;
+   renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false});
+   renderer.setClearColor(0xa6b8dc);renderer.outputColorSpace=T.SRGBColorSpace;
+   renderer.debug.onShaderError=()=>{failed=true};
+   artwork.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+   gpuField=makeField(renderer,eddies,compact);
+   room=makeStage(renderer,model,uniforms,compact);
+   return true
+ }
+ function graphics(mode=options.mode,reason=''){
+   options.mode=qualities.includes(mode)?mode:'auto';
+   if(mode!=='lite'&&!reason) {
+     try{if(!initGraphics())reason='WebGL 2 недоступен'}
+     catch{failed=true;reason='Не удалось запустить 3D'}
+   }
+   liteReason=reason;
+   usingLite=!!reason||mode==='lite';
+   if(usingLite&&!software)software=makeLite(viewport,uniforms,model,request);
+   field=usingLite?blank:gpuField;
+   if(!usingLite){field.clear();viewport.classList.remove('fallback')}
+   viewport.classList.toggle('lite',usingLite);
+   canvas.dataset.quality=options.mode;
+   last=null;sizing='';budget=frameBudget(compact);resize();
+ }
+ function configureResolution(still){
+   if(usingLite){software.resize(width,height);return}
+   const limits=renderLimits(options.mode,Math.min(2,budget.level),compact,still);
+   activeTier=limits.tier;
+   const scale=still&&activeTier<2?1.66:activeTier===0?1.31:activeTier===1?1.22:1.04;
+   const dpr=Math.min(Math.max(scale,devicePixelRatio),2,Math.sqrt(limits.pixels/(width*height)));
+   const key=width+'x'+height+'@'+dpr.toFixed(3)+'-'+activeTier;
+   if(key===sizing)return;
+   sizing=key;
+   uniforms.rayCount.value=limits.rays;
+   renderer.setDrawingBufferSize(width,height,dpr);
+   renderer.getDrawingBufferSize(uniforms.pixels.value);room.resize(activeTier);
+   canvas.dataset.tier=String(activeTier)
  }
  function resize(){
   width=viewport.clientWidth;height=viewport.clientHeight;
@@ -108,13 +152,11 @@ export function attachLab(){
   }
   offsetX=(right-left)*.5;
   usableRatio=Math.max(.31,(width-left-right)/height);
-  const dpr=Math.min(Math.max(1.32,devicePixelRatio),1.98,Math.sqrt((compact?940000:1510000)/(width*height)));
-  renderer.setPixelRatio(dpr);renderer.setSize(width,height,false);
-  renderer.getDrawingBufferSize(uniforms.pixels.value);room.resize();
-  camera.aspect=width/height;request(.04)
+  sizing='';camera.aspect=width/height;request(.04)
  }
  function begin(x){
    sampling=-1;shot={x,start:now,struck:false,kind:mode(x),holdView:false};
+   setPhase('adding','Добавляем · '+x.title);
    caption(x);pigment.copy(rgb(x.tint));request(5.2)
  }
  function change(fmt,chosen,addition=null){
@@ -135,7 +177,7 @@ export function attachLab(){
       if(!items.length){manual=false;angleGoal=0;pitchGoal=initialPitch;zoomGoal=view=0;setViewButtons()}
    }else{
       manual=false;setViewButtons();
-      if(shot&&(now-shot.start<1.85||pending.length))pending.push(addition);
+      if(shot&&(now-shot.start<3.12||pending.length))pending.push(addition);
       else begin(addition);
    }
    request(quiet?0:1.9)
@@ -143,7 +185,10 @@ export function attachLab(){
  function replay(){
    if(!items.length||quiet)return;
    if(surveying)setSurvey(false);
-   pending=[];target=recipe;manual=false;setViewButtons();begin(items.at(-1))
+   pending=[];target=composition(format,items.slice(0,-1));manual=false;
+   field.clear();ripple.clear();mixAge=10;
+   uniforms.surface.value.copy(target.target);uniforms.turn.value=target.turn;
+   setViewButtons();begin(items.at(-1))
  }
  function hover(x){
   if(!x)return;
@@ -180,9 +225,9 @@ export function attachLab(){
  function cameraFrame(dt){
    const t=shot?now-shot.start:20;
    const age=now-sampling;
-   const inspect=shot&&!surveying&&kg&&!manual&&!shot.holdView&&view===0?smooth(.33,1.66,t)*(1-smooth(4.14,5.48,t)):0;
+   const inspect=shot&&!surveying&&kg&&!manual&&!shot.holdView&&view===0?smooth(.19,1.14,t)*(1-smooth(4.24,5.5,t)):0;
    const dive=manual?0:sampling>=0?smooth(0,.71,age)*(1.-smooth(3.84,5.55,age)):kg||!shot||shot.holdView?0:smooth(.43,1.75,t)*(1-smooth(3.42,5.02,t));
-   const u=quiet?1:1-Math.exp(-dt*12.6);
+   const u=quiet?1:1-Math.exp(-dt*15.1);
    wide+=((surveying?1:0)-wide)*(quiet?1:1-Math.exp(-dt*5.36));
    if(Math.abs(wide-(surveying?1:0))<.0005)wide=surveying?1:0;
    uniforms.wide.value=wide;
@@ -190,12 +235,12 @@ export function attachLab(){
    const dragEase=quiet?1:1-Math.exp(-dt*5.45);
    pan+=((parallax?panTo:0)-pan)*dragEase;tilt+=((parallax?tiltTo:0)-tilt)*dragEase;
    zoom+=((manual?zoomGoal:Math.max(view*.98,dive*.95))-zoom)*u;
-   pitch+=((manual?pitchGoal:surveying?.247:initialPitch+zoom*(kg?1.153:.749)-inspect*.071)-pitch)*u;
+   pitch+=((manual?pitchGoal:surveying?.247:initialPitch+zoom*(kg?1.153:.749)-inspect*.093)-pitch)*u;
    angle+=(angleGoal-angle)*u;
    // Snap sub-pixel tails to their resting values so static room passes can be reused.
    if(Math.abs(angle-angleGoal)<.000045)angle=angleGoal;
    if(Math.abs(pitch-pitchGoal)<.000046&&manual)pitch=pitchGoal;
-   const restingPitch=surveying?.247:initialPitch+zoom*(kg?1.153:.749)-inspect*.071;
+   const restingPitch=surveying?.247:initialPitch+zoom*(kg?1.153:.749)-inspect*.093;
    if(!manual&&Math.abs(pitch-restingPitch)<.000045)pitch=restingPitch;
    if(Math.abs(zoom)<.00004&&!dive&&zoomGoal===0)zoom=0;
    if(Math.abs(pan-(parallax?panTo:0))<.00006)pan=parallax?panTo:0;
@@ -274,13 +319,16 @@ export function attachLab(){
    if(S&&!S.struck&&age>=0){
       ripple.hit(at,type,uniforms.surface.value.x);
       S.struck=true;mixAge=0;mixKind=S.kind;uniforms.tracer.value.copy(pigment);
+      uniforms.beforeDose.value.copy(uniforms.surface.value);
+      uniforms.signature.value=(x.h*.618033989)%1;
+      field.clear();
       target=composition(format,items.filter(i=>!pending.includes(i)));
    }
    if(S){
      const key=t<.76?'adding':t<(kg?4.47:3.86)?'mixing':'settling';
      setPhase(key,key==='adding'?'Добавляем · '+x.title:key==='mixing'?x.title+' · смешивание':'В составе · '+x.title);
    }
-   if(S&&(t>=(kg?5.59:5.14)||(pending.length&&t>1.85))){
+   if(S&&(t>=(kg?5.59:5.14)||(pending.length&&t>3.12))){
      shot=null;
      if(pending.length)begin(pending.shift());
      else{
@@ -289,9 +337,13 @@ export function attachLab(){
    }
  }
  function frame(stamp){
-   raf=0;if(stopped||!sceneVisible||document.hidden)return;
-   const dt=last===null?1/60:clamp((stamp-last)*.001,.001,.085);last=stamp;now+=dt;
-   const u=quiet?1:1-Math.exp(-dt*(shot?1.83:5.6));
+   raf=0;if(!sceneVisible||document.hidden)return;
+   const ms=last===null?0:stamp-last;
+   if(!usingLite&&options.mode==='auto'&&ms>0&&budget.observe(ms)&&budget.level===3){
+     graphics('auto','Низкая частота кадров');
+   }
+   const dt=last===null?1/60:clamp(ms*.001,.001,.112);last=stamp;now+=dt;
+   const u=quiet?1:1-Math.exp(-dt*(shot?1.14:5.6));
    cameraFrame(dt);
    moveDrop(dt);probe(dt);
    uniforms.surface.value.lerp(target.target,u);
@@ -299,20 +351,38 @@ export function attachLab(){
    uniforms.turn.value+=(target.turn-uniforms.turn.value)*u;
    bubbles+=(target.bubbles-bubbles)*u;
    if(mixAge<4.77||sampling>=0)ripple.step(dt,uniforms.surface.value.x);
-   if(mixAge<4.77){
-     let steps=Math.max(1,Math.ceil(dt*27.5));
+   if(mixAge<4.77&&!usingLite){
+     let steps=Math.min(2,Math.max(1,Math.ceil(dt*24)));
      for(let i=0;i<steps;i++){
-       field.tick(dt/steps,simTime,mixAge,at,uniforms.tracer.value,mixKind,uniforms.surface.value.x);
+       try{
+         field.tick(dt/steps,simTime,mixAge,at,uniforms.signature.value,mixKind,uniforms.surface.value.x);
+       }catch{
+         failed=true;graphics(options.mode,'Ошибка расчёта 3D');break
+       }
        simTime+=dt/steps;mixAge+=dt/steps;
      }
    }
+   if(usingLite&&mixAge<4.77)mixAge+=dt;
    uniforms.form.value=mixKind;
-   uniforms.mixing.value=smooth(.0,.446,mixAge)*(1.-smooth(2.86,4.55,mixAge));
+   uniforms.mixing.value=smooth(.0,.544,mixAge)*(1.-smooth(3.08,4.68,mixAge));
    uniforms.field.value=field.value;uniforms.age.value=mixAge;uniforms.time.value=now;
-   model.texture(uniforms.turn.value,uniforms.fill.value,bubbles,uniforms.surface.value.x);
-   room.render(camera);
-   canvas.dataset.render='webgl2';
-   if((shot||sampling>=0||now<deadline||drag||Math.abs(angle-angleGoal)>.002||Math.abs(zoom-(manual?zoomGoal:view*.98))>.001)&&!quiet)request();
+   const playing=(shot||sampling>=0||now<deadline||drag||Math.abs(angle-angleGoal)>.002||Math.abs(zoom-(manual?zoomGoal:view*.98))>.001)&&!quiet;
+   if(!usingLite){
+     try {
+       configureResolution(!playing);
+       model.texture(uniforms.turn.value,uniforms.fill.value,bubbles,uniforms.surface.value.x);
+       room.render(camera);
+       if(failed)graphics(options.mode,'3D недоступно на этом устройстве');
+     } catch {
+       failed=true;graphics(options.mode,'Сбой графического ускорения');
+     }
+   }
+   if(usingLite){
+     software.resize(width,height);
+     software.render(camera,pan,tilt)
+   }
+   canvas.dataset.render=usingLite?'canvas2d':'webgl2';
+   if(playing)request();
    else last=null;
  }
  function setViewButtons(){
@@ -324,7 +394,7 @@ export function attachLab(){
  function viewTo(v,pack=kg){
    if(surveying)setSurvey(false);
    if(kg!==pack)uniforms.fill.value+=pack?-.47:.47;
-   kg=pack;initialPitch=kg?.196:.384;model.setJar(kg);
+   kg=pack;initialPitch=kg?.241:.384;model.setJar(kg);
    canvas.dataset.jar=kg?'1kg':'glass';
    angle-=Math.round(angle/(Math.PI*2))*Math.PI*2;
    manual=false;view=v;if(shot)shot.holdView=true;if(sampling>=0){sampling=-1;setPhase('idle')}angleGoal=0;pitchGoal=initialPitch;setViewButtons();request(1.3)
@@ -361,15 +431,22 @@ export function attachLab(){
    e.preventDefault();startManual();angleGoal+=e.key==='ArrowRight'?.2:e.key==='ArrowLeft'?-.2:0;
    pitchGoal=clamp(pitchGoal+(e.key==='ArrowUp'?.15:e.key==='ArrowDown'?-.15:0),surveying?-.012:.1,1.43);request(.58)
  });
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stopped=true;notify('Восстанавливаем 3D…')});
+ canvas.addEventListener('webglcontextlost',e=>{
+   e.preventDefault();
+   if(!usingLite)graphics(options.mode,'Браузер остановил 3D');
+ });
  canvas.addEventListener('webglcontextrestored',()=>{
-   stopped=false;room.resize();sampling=-1;field.clear();ripple.clear();target=comparing?composition(format,[]):recipe;shot=null;pending=[];mixAge=10;request(1.25);setPhase('idle');notify('')
+   // Keep the software view and all its interactions until the user chooses
+   // 3D again. Context restoration can otherwise start a restart loop.
+   failed=false;
  });
  new ResizeObserver(resize).observe(viewport);
  new IntersectionObserver(([e])=>{sceneVisible=e.isIntersecting;if(sceneVisible){last=null;request()}}).observe(viewport);
  document.addEventListener('visibilitychange',()=>{last=null;if(!document.hidden)request()});
  function motion(event){
-   quiet=event?.matches??reduced.matches;
+   quiet=event?.matches??options.quiet;
+   viewport.classList.toggle('quiet',quiet);
+   el('resume').hidden=!quiet;
    el('probe').disabled=el('replay').disabled=quiet;
    if(quiet){
      sampling=-1;shot=null;pending=[];mixAge=10;field.clear();ripple.clear();
@@ -377,7 +454,17 @@ export function attachLab(){
    }
    request()
  }
- reduced.addEventListener('change',motion);
+ reduced.addEventListener('change',e=>{if(options.followSystem)motion(e)});
+ function setMotion(on){
+   options.followSystem=false;options.quiet=!on;motion();
+   if(on&&items.length&&!comparing)replay()
+ }
+ el('resume').onclick=()=>setMotion(true);
+ function settings(){
+   const status=usingLite?(liteReason?liteReason+' · ':'')+'Лёгкий режим, Canvas 2D':
+      '3D · WebGL 2 · '+(canvas.dataset.smoothing==='fxaa'?'FXAA':'MSAA');
+   return {quality:options.mode,motion:!quiet,status}
+ }
  el('survey').onclick=()=>setSurvey(!surveying);
  viewport.dataset.view='product';
  el('ink').onclick=()=>{
@@ -388,13 +475,6 @@ export function attachLab(){
  };
  el('probe').onclick=testTexture;el('macro').onclick=()=>viewTo(1);el('overview').onclick=()=>viewTo(0,true);el('glassView').onclick=()=>viewTo(0,false);el('replay').onclick=replay;
  document.fonts.ready.then(()=>{model.print();request(.1)});
- resize();motion();setViewButtons();
- return {change,hover,replay,viewTo,resize,showBase}
-}
-function fallback(){
- el('viewport').classList.add('fallback');el('viewOptions').hidden=true;
- el('viewport').setAttribute('aria-label','Статичное изображение банки');
- el('enlarge').hidden=true;el('survey').hidden=true;el('ink').hidden=true;
- el('cue').hidden=false;el('cue').textContent='Статичный вид · 3D требует WebGL 2';
- return {change(){},showBase(){},hover(){},replay(){},resize(){},viewTo(){}}
+ graphics();motion();setViewButtons();
+ return {change,hover,replay,viewTo,resize,showBase,graphics,settings,setMotion}
 }

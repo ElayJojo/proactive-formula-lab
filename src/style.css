@@ -265,5 +265,5 @@ dialog{max-height:90svh;overscroll-behavior:contain}
 #explainBody #keep{margin-inline:auto}
 @media(max-width:760px){.pick small{overflow-wrap:anywhere}}
 #viewOptions button:disabled{cursor:default}
-@media (prefers-reduced-motion:reduce){#viewOptions #probe,#viewOptions #replay{display:none}}
+
 #viewOptions #overview{font-size:15px;min-width:50px}

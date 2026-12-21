@@ -38,8 +38,8 @@ export function makeHall(mats){
    for(const x of [-82,-41,0,41,82]){
      frames.box(enamel,x,32,z,40.5,1.55,28.6);
      frames.box(steel,x-20,31,z,.62,1.17,29);
-     frames.box(gasket,x,30.78,z+7,17.1,.93,6.12);
-     frames.box(lamp,x,30.29,z+7,16.3,.33,5.46,0,.97);
+     frames.box(gasket,x+12,30.78,z+7,17.1,.93,6.12);
+     frames.box(lamp,x+12,30.29,z+7,16.3,.33,5.46,0,.97);
    }
  }
  for(const x of [-67,-63,-59,-31,31,58,65]){
